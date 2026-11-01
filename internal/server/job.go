@@ -2,8 +2,8 @@ package server
 
 import (
 	"context"
-	"nunu-layout-admin/internal/job"
-	"nunu-layout-admin/pkg/log"
+	"github.com/ischenyu/campus-go/internal/job"
+	"github.com/ischenyu/campus-go/pkg/log"
 )
 
 type JobServer struct {

@@ -2,7 +2,7 @@ package job
 
 import (
 	"context"
-	"nunu-layout-admin/internal/repository"
+	"github.com/ischenyu/campus-go/internal/repository"
 )
 
 type UserJob interface {

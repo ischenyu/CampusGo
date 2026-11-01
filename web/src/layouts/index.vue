@@ -67,7 +67,7 @@ const layoutProps = computed(
 
     <template #renderFooterLinks />
 
-    <a-watermark h-full flex flex-col flex-1 :content="!layoutSetting.watermark ? '' : layoutSetting.title ?? 'Antdv Pro'">
+    <a-watermark h-full flex flex-col flex-1 :content="!layoutSetting.watermark ? '' : layoutSetting.title ?? 'CampusGo'">
       <RouteView />
     </a-watermark>
   </BasicLayout>

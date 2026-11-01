@@ -1,0 +1,196 @@
+name: Build and Release
+
+# 触发方式：
+# - 推送 v* 标签：自动构建并发布 GitHub Release
+# - 手动运行（workflow_dispatch）：可只构建产物；填写 version 时同时发布 Release
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: ''
+        required: false
+        type: string
+      prerelease:
+        description: '是否发布为预发布版本'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '20'
+  TARGETS: |
+    linux/amd64
+    linux/arm64
+    windows/amd64
+    darwin/amd64
+    darwin/arm64
+
+jobs:
+  build:
+    name: Build and package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install and build frontend
+        working-directory: web
+        env:
+          HUSKY: '0'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build binaries for all platforms
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || 'dev' }}
+        run: |
+          set -euo pipefail
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          mkdir -p release/pkg
+          while read -r target; do
+            [ -z "$target" ] && continue
+            os="${target%/*}"
+            arch="${target#*/}"
+            ext=""
+            [ "$os" = "windows" ] && ext=".exe"
+            echo "::group::Building ${os}/${arch}"
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
+              go build -trimpath -ldflags "-s -w" \
+              -o "release/pkg/campusgo-${VERSION}-${os}-${arch}${ext}" ./cmd/server
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
+              go build -trimpath -ldflags "-s -w" \
+              -o "release/pkg/campusgo-migrate-${VERSION}-${os}-${arch}${ext}" ./cmd/migration
+            echo "::endgroup::"
+          done <<< "$TARGETS"
+          ls -lh release/pkg
+
+      - name: Package archives
+        run: |
+          set -euo pipefail
+          VERSION="${VERSION:-dev}"
+          mkdir -p release/archives
+          while read -r target; do
+            [ -z "$target" ] && continue
+            os="${target%/*}"
+            arch="${target#*/}"
+            ext=""
+            [ "$os" = "windows" ] && ext=".exe"
+            pkg="campusgo-${VERSION}-${os}-${arch}"
+            stage="release/stage/${pkg}"
+            rm -rf "$stage"
+            mkdir -p "$stage/config" "$stage/storage/logs"
+            cp "release/pkg/campusgo-${VERSION}-${os}-${arch}${ext}" "$stage/campusgo${ext}"
+            cp "release/pkg/campusgo-migrate-${VERSION}-${os}-${arch}${ext}" "$stage/campusgo-migrate${ext}"
+            cp config/local.yml "$stage/config/local.yml"
+            if [ -f scripts/fix_postgres_sequences.sql ]; then
+              cp scripts/fix_postgres_sequences.sql "$stage/"
+            fi
+            cat > "$stage/README.txt" <<'TXT'
+          CampusGo 发布包
+
+          目录说明：
+            campusgo            主服务(已内嵌前端静态资源)
+            campusgo-migrate          初始化工具(首次部署用于创建默认账号/菜单/角色)
+            config/local.yml      示例配置(默认 SQLite, 数据库文件位于 storage/ 目录)
+            storage/logs/         日志目录
+
+          快速开始：
+            1) 按需修改 config/local.yml (数据库类型/账号、端口、JWT 密钥等)
+            2) 首次启动前执行迁移(幂等、非破坏性，可重复执行):
+                 Linux/macOS:  ./campusgo-migrate -conf config/local.yml
+                 Windows:      campusgo-migrate.exe -conf config/local.yml
+            3) 启动服务：
+                 Linux/macOS:  ./campusgo -conf config/local.yml
+                 Windows:      campusgo.exe -conf config/local.yml
+            4) 浏览器访问 http://127.0.0.1:8000 ，默认账号 admin / 123456(请及时修改密码)
+
+          说明：
+            - 服务启动时也会自动补齐表结构与缺失的默认菜单/接口/权限(启动日志可见 bootstrap sync success)
+            - 迁移不会删除或覆盖已有的用户、学生、班级、扣分、查课、周报等数据。
+            - macOS 二进制未签名；若首次运行被系统拦截，可执行
+                xattr -d com.apple.quarantine ./campusgo
+              或右键选择“打开”。Windows 如提示未知发布者，选择“仍要运行”。
+          TXT
+            case "$os" in
+              windows)
+                (cd release/stage && zip -qr "../archives/${pkg}.zip" "$pkg")
+                ;;
+              *)
+                (cd release/stage && tar -czf "../archives/${pkg}.tar.gz" "$pkg")
+                ;;
+            esac
+          done <<< "$TARGETS"
+          ls -lh release/archives
+
+      - name: Generate checksums
+        run: |
+          set -euo pipefail
+          cd release/archives
+          sha256sum ./* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: campusgo-release
+          path: release/archives/*
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag' || inputs.version != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+          name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+          prerelease: ${{ inputs.prerelease || false }}
+          generate_release_notes: true
+          body: |
+            ## CampusGo 发布包
+
+            每个压缩包包含：`campusgo`（主服务，已内嵌前端）、`campusgo-migrate`（初始化工具）、`config/local.yml`、`README.txt`。
+            支持平台：`linux/amd64`、`linux/arm64`、`windows/amd64`、`darwin/amd64`、`darwin/arm64`。
+
+            ### 快速开始
+
+            1. 下载并解压对应平台压缩包。
+            2. 按需修改 `config/local.yml`（默认 SQLite, 数据库位于 `storage/`）。
+            3. 首次启动前初始化数据库（幂等、非破坏性）：
+               ```bash
+               ./campusgo-migrate -conf config/local.yml   # Windows 使用 campusgo-migrate.exe
+               ```
+            4. 启动服务：
+               ```bash
+               ./campusgo -conf config/local.yml    # Windows 使用 campusgo.exe
+               ```
+            5. 浏览器访问 `http://127.0.0.1:8000`，默认账号 `admin / 123456`。
+
+            > 说明：迁移/启动同步均不会覆盖已有用户、学生、班级、扣分、查课、周报等数据。
+            > macOS 二进制未签名，如被系统拦截可执行 `xattr -d com.apple.quarantine ./campusgo` 或右键打开。
+          files: |
+            release/archives/*.tar.gz
+            release/archives/*.zip
+            release/archives/SHA256SUMS.txt

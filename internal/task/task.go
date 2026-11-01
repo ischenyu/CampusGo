@@ -1,10 +1,10 @@
 package task
 
 import (
-	"nunu-layout-admin/internal/repository"
-	"nunu-layout-admin/pkg/jwt"
-	"nunu-layout-admin/pkg/log"
-	"nunu-layout-admin/pkg/sid"
+	"github.com/ischenyu/campus-go/internal/repository"
+	"github.com/ischenyu/campus-go/pkg/jwt"
+	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/campus-go/pkg/sid"
 )
 
 type Task struct {

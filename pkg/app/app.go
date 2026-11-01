@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 	"log"
-	"nunu-layout-admin/pkg/server"
+	"github.com/ischenyu/campus-go/pkg/server"
 	"os"
 	"os/signal"
 	"syscall"

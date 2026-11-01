@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"io"
-	"nunu-layout-admin/pkg/log"
+	"github.com/ischenyu/campus-go/pkg/log"
 	"time"
 )
 

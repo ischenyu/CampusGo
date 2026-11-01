@@ -1,24 +1,29 @@
 package handler
 
 import (
-	"github.com/gin-gonic/gin"
+	"errors"
 	"net/http"
-	v1 "nunu-layout-admin/api/v1"
-	"nunu-layout-admin/internal/service"
+
+	"github.com/gin-gonic/gin"
+	v1 "github.com/ischenyu/campus-go/api/v1"
+	"github.com/ischenyu/campus-go/internal/service"
 )
 
 type AdminHandler struct {
 	*Handler
-	adminService service.AdminService
+	adminService   service.AdminService
+	captchaService service.CaptchaService
 }
 
 func NewAdminHandler(
 	handler *Handler,
 	adminService service.AdminService,
+	captchaService service.CaptchaService,
 ) *AdminHandler {
 	return &AdminHandler{
-		Handler:      handler,
-		adminService: adminService,
+		Handler:        handler,
+		adminService:   adminService,
+		captchaService: captchaService,
 	}
 }
 
@@ -39,14 +44,138 @@ func (h *AdminHandler) Login(ctx *gin.Context) {
 		return
 	}
 
-	token, err := h.adminService.Login(ctx, &req)
+	// 行为验证码校验（可通过 security.captcha.enabled 关闭，便于本地调试）。
+	if h.captchaService != nil && h.captchaService.Required() {
+		if err := h.captchaService.Verify(ctx, req.CaptchaKey, req.CaptchaPoints); err != nil {
+			v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
+			return
+		}
+	}
+
+	result, err := h.adminService.Login(ctx, &req)
 	if err != nil {
+		if errors.Is(err, service.ErrMFAInvalid) {
+			v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
+			return
+		}
 		v1.HandleError(ctx, http.StatusUnauthorized, v1.ErrUnauthorized, nil)
 		return
 	}
 	v1.HandleSuccess(ctx, v1.LoginResponseData{
-		AccessToken: token,
+		AccessToken: result.Token,
+		MFARequired: result.MFARequired,
+		MFAToken:    result.MFAToken,
 	})
+}
+
+// LoginMFA godoc
+// @Summary 两步验证：使用 mfaToken + 动态验证码换取访问令牌
+// @Tags 用户模块
+// @Param request body v1.LoginMFARequest true "参数"
+// @Success 200 {object} v1.LoginMFAResponse
+// @Router /v1/login/mfa [post]
+func (h *AdminHandler) LoginMFA(ctx *gin.Context) {
+	var req v1.LoginMFARequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	token, err := h.adminService.CompleteMFALogin(ctx, req.MFAToken, req.Code)
+	if err != nil {
+		v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
+		return
+	}
+	v1.HandleSuccess(ctx, v1.LoginMFAResponseData{AccessToken: token})
+}
+
+// GetSecuritySettings godoc
+// @Summary 获取账号安全设置
+// @Tags 用户模块
+// @Security Bearer
+// @Success 200 {object} v1.GetSecuritySettingsResponse
+// @Router /v1/admin/security [get]
+func (h *AdminHandler) GetSecuritySettings(ctx *gin.Context) {
+	data, err := h.adminService.GetSecuritySettings(ctx, GetUserIdFromCtx(ctx))
+	if err != nil {
+		v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
+		return
+	}
+	v1.HandleSuccess(ctx, data)
+}
+
+// UpdateSecuritySettings godoc
+// @Summary 更新密保手机/备用邮箱/密保问题
+// @Tags 用户模块
+// @Security Bearer
+// @Param request body v1.UpdateSecurityRequest true "参数"
+// @Success 200 {object} v1.Response
+// @Router /v1/admin/security [put]
+func (h *AdminHandler) UpdateSecuritySettings(ctx *gin.Context) {
+	var req v1.UpdateSecurityRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	if err := h.adminService.UpdateSecuritySettings(ctx, GetUserIdFromCtx(ctx), &req); err != nil {
+		v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
+		return
+	}
+	v1.HandleSuccess(ctx, nil)
+}
+
+// MFASetup godoc
+// @Summary 生成两步验证密钥
+// @Tags 用户模块
+// @Security Bearer
+// @Success 200 {object} v1.MFASetupResponse
+// @Router /v1/admin/mfa/setup [post]
+func (h *AdminHandler) MFASetup(ctx *gin.Context) {
+	data, err := h.adminService.SetupMFA(ctx, GetUserIdFromCtx(ctx))
+	if err != nil {
+		v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
+		return
+	}
+	v1.HandleSuccess(ctx, data)
+}
+
+// MFAEnable godoc
+// @Summary 开启两步验证
+// @Tags 用户模块
+// @Security Bearer
+// @Param request body v1.MFAEnableRequest true "参数"
+// @Success 200 {object} v1.Response
+// @Router /v1/admin/mfa/enable [post]
+func (h *AdminHandler) MFAEnable(ctx *gin.Context) {
+	var req v1.MFAEnableRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	if err := h.adminService.EnableMFA(ctx, GetUserIdFromCtx(ctx), &req); err != nil {
+		v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
+		return
+	}
+	v1.HandleSuccess(ctx, nil)
+}
+
+// MFADisable godoc
+// @Summary 关闭两步验证
+// @Tags 用户模块
+// @Security Bearer
+// @Param request body v1.MFADisableRequest true "参数"
+// @Success 200 {object} v1.Response
+// @Router /v1/admin/mfa/disable [post]
+func (h *AdminHandler) MFADisable(ctx *gin.Context) {
+	var req v1.MFADisableRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	if err := h.adminService.DisableMFA(ctx, GetUserIdFromCtx(ctx), &req); err != nil {
+		v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
+		return
+	}
+	v1.HandleSuccess(ctx, nil)
 }
 
 // GetMenus godoc
@@ -454,7 +583,7 @@ func (h *AdminHandler) AdminUserUpdate(ctx *gin.Context) {
 		return
 	}
 	if err := h.adminService.AdminUserUpdate(ctx, &req); err != nil {
-		v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServerError, nil)
+		v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
 		return
 	}
 	v1.HandleSuccess(ctx, nil)
@@ -478,7 +607,7 @@ func (h *AdminHandler) AdminUserCreate(ctx *gin.Context) {
 		return
 	}
 	if err := h.adminService.AdminUserCreate(ctx, &req); err != nil {
-		v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServerError, nil)
+		v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
 		return
 	}
 	v1.HandleSuccess(ctx, nil)
@@ -558,4 +687,24 @@ func (h *AdminHandler) GetAdminUser(ctx *gin.Context) {
 	}
 
 	v1.HandleSuccess(ctx, data)
+}
+
+// ChangePassword godoc
+// @Summary 修改当前用户密码
+// @Tags 用户模块
+// @Security Bearer
+// @Param request body v1.ChangePasswordRequest true "参数"
+// @Success 200 {object} v1.Response
+// @Router /v1/admin/password [put]
+func (h *AdminHandler) ChangePassword(ctx *gin.Context) {
+	var req v1.ChangePasswordRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	if err := h.adminService.ChangePassword(ctx, GetUserIdFromCtx(ctx), &req); err != nil {
+		v1.HandleErrorWithMessage(ctx, http.StatusBadRequest, err)
+		return
+	}
+	v1.HandleSuccess(ctx, nil)
 }

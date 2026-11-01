@@ -17,202 +17,7 @@ export default [
         name: 'DashboardAnalysis',
         component: () => import('~/pages/dashboard/analysis/index.vue'),
         meta: {
-          title: '分析页',
-        },
-      },
-      {
-        path: '/dashboard/monitor',
-        name: 'DashboardMonitor',
-        component: () => import('~/pages/dashboard/monitor/index.vue'),
-        meta: {
-          title: '监控页',
-        },
-      },
-      {
-        path: '/dashboard/workplace',
-        name: 'DashboardWorkplace',
-        component: () => import('~/pages/dashboard/workplace/index.vue'),
-        meta: {
-          title: '监控页',
-        },
-      },
-    ],
-  },
-  {
-    path: '/form',
-    redirect: '/form/basic-form',
-    name: 'Form',
-    meta: {
-      title: '表单页',
-      icon: 'FormOutlined',
-    },
-    component: basicRouteMap.RouteView,
-    children: [
-      {
-        path: '/form/basic-form',
-        name: 'FormBasic',
-        component: () => import('~/pages/form/basic-form/index.vue'),
-        meta: {
-          title: '基础表单',
-          locale: 'menu.form.basic-form',
-        },
-      },
-      {
-        path: '/form/step-form',
-        name: 'FormStep',
-        component: () => import('~/pages/form/step-form/index.vue'),
-        meta: {
-          title: '分步表单',
-          locale: 'menu.form.step-form',
-        },
-      },
-      {
-        path: '/form/advanced-form',
-        name: 'FormAdvanced',
-        component: () => import('~/pages/form/advanced-form/index.vue'),
-        meta: {
-          title: '高级表单',
-          locale: 'menu.form.advanced-form',
-        },
-      },
-    ],
-  },
-  {
-    path: '/link',
-    redirect: '/link/iframe',
-    name: 'Link',
-    meta: {
-      title: '链接',
-      icon: 'LinkOutlined',
-    },
-    component: basicRouteMap.RouteView,
-    children: [
-      {
-        path: '/link/iframe',
-        name: 'LinkIframe',
-        component: basicRouteMap.Iframe,
-        meta: {
-          title: 'AntDesign',
-          url: 'https://ant.design/',
-        },
-      },
-      {
-        path: '/link/antdv',
-        name: 'LinkAntdv',
-        component: basicRouteMap.Iframe,
-        meta: {
-          title: 'AntDesignVue',
-          url: 'https://antdv.com/',
-        },
-      },
-      {
-        path: 'https://www.baidu.com',
-        name: 'LinkExternal',
-        meta: {
-          title: '跳转百度',
-          // target: '_self',
-        },
-      },
-    ],
-  },
-  {
-    path: '/menu',
-    redirect: '/menu/menu1',
-    name: 'Menu',
-    meta: {
-      title: '菜单',
-      icon: 'BarsOutlined',
-    },
-    component: basicRouteMap.RouteView,
-    children: [
-      {
-        path: '/menu/menu1',
-        name: 'MenuMenu11',
-        component: () => import('~/pages/menu/menu1.vue'),
-        meta: {
-          title: '菜单1',
-        },
-      },
-      {
-        path: '/menu/menu2',
-        name: 'MenuMenu12',
-        component: () => import('~/pages/menu/menu2.vue'),
-        meta: {
-          title: '菜单2',
-        },
-      },
-      {
-        path: '/menu/menu3',
-        redirect: '/menu/menu3/menu1',
-        name: 'MenuMenu1-1',
-        meta: {
-          title: '菜单1-1',
-        },
-        children: [
-          {
-            path: '/menu/menu3/menu1',
-            name: 'MenuMenu111',
-            component: () => import('~/pages/menu/menu-1-1/menu1.vue'),
-            meta: {
-              title: '菜单1-1-1',
-            },
-          },
-          {
-            path: '/menu/menu3/menu2',
-            name: 'MenuMenu112',
-            component: () => import('~/pages/menu/menu-1-1/menu2.vue'),
-            meta: {
-              title: '菜单1-1-2',
-            },
-          },
-        ],
-      },
-      {
-        path: '/menu/menu4',
-        redirect: '/menu/menu4/menu1',
-        name: 'MenuMenu2-1',
-        meta: {
-          title: '菜单2-1',
-        },
-        children: [
-          {
-            path: '/menu/menu4/menu1',
-            name: 'MenuMenu211',
-            component: () => import('~/pages/menu/menu-2-1/menu1.vue'),
-            meta: {
-              title: '菜单2-1-1',
-            },
-          },
-          {
-            path: '/menu/menu4/menu2',
-            name: 'MenuMenu212',
-            component: () => import('~/pages/menu/menu-2-1/menu2.vue'),
-            meta: {
-              title: '菜单2-1-2',
-            },
-          },
-        ],
-      },
-    ],
-  },
-  {
-    path: '/profile',
-    name: 'profile',
-    redirect: '/profile/basic',
-    meta: {
-      title: 'menu.profile',
-      icon: 'ProfileOutlined',
-      locale: 'menu.profile',
-    },
-    component: basicRouteMap.RouteView,
-    children: [
-      {
-        path: '/profile/basic',
-        name: 'ProfileBasic',
-        component: () => import('~/pages/profile/basic/index.vue'),
-        meta: {
-          title: 'menu.profile.basic',
-          locale: 'menu.profile.basic',
+          title: '数据总览',
         },
       },
     ],
@@ -225,6 +30,7 @@ export default [
       title: '权限模块',
       icon: 'ClusterOutlined',
     },
+    component: basicRouteMap.RouteView,
     children: [
       {
         path: '/access/common',
@@ -243,164 +49,142 @@ export default [
           access: [AccessEnum.ADMIN],
         },
       },
-    ],
-  },
-  {
-    path: '/exception',
-    redirect: '/exception/403',
-    name: 'Exception',
-    meta: {
-      title: '异常页',
-      icon: 'WarningOutlined',
-      locale: 'menu.exception',
-    },
-    children: [
       {
-        path: '/exception/403',
-        name: 'Exception403',
-        component: () => import('~/pages/exception/403.vue'),
+        path: '/access/role',
+        name: 'AccessRoles',
+        component: () => import('~/pages/access/role.vue'),
         meta: {
-          title: '403',
-          locale: 'menu.exception.not-permission',
+          title: '角色管理',
         },
       },
       {
-        path: '/exception/404',
-        name: 'Exception404',
-        component: () => import('~/pages/exception/404.vue'),
+        path: '/access/menu',
+        name: 'AccessMenu',
+        component: () => import('~/pages/access/menu.vue'),
         meta: {
-          title: '404',
-          locale: 'menu.exception.not-find',
+          title: '菜单管理',
         },
       },
       {
-        path: '/exception/500',
-        name: 'Exception500',
-        component: () => import('~/pages/exception/500.vue'),
+        path: '/access/api',
+        name: 'AccessAPI',
+        component: () => import('~/pages/access/api.vue'),
         meta: {
-          title: '500',
-          locale: 'menu.exception.server-error',
+          title: 'API 管理',
         },
       },
     ],
   },
-  // 结果页
   {
-    path: '/result',
-    redirect: '/result/success',
-    name: 'Result',
+    path: '/student',
+    redirect: '/student/students',
+    name: 'Student',
     meta: {
-      title: '结果页',
-      icon: 'CheckCircleOutlined',
-      locale: 'menu.result',
+      title: '学生管理',
+      icon: 'TeamOutlined',
     },
     component: basicRouteMap.RouteView,
     children: [
       {
-        path: '/result/success',
-        name: 'ResultSuccess',
-        component: () => import('~/pages/result/success.vue'),
+        path: '/student/students',
+        name: 'StudentList',
+        component: () => import('~/pages/student/student.vue'),
         meta: {
-          title: '成功页',
-          locale: 'menu.result.success',
+          title: '学生列表',
         },
       },
       {
-        path: '/result/fail',
-        name: 'ResultFail',
-        component: () => import('~/pages/result/fail.vue'),
+        path: '/student/deductions',
+        name: 'StudentDeductions',
+        component: () => import('~/pages/student/deduction.vue'),
         meta: {
-          title: '失败页',
-          locale: 'menu.result.fail',
+          title: '扣分记录',
+        },
+      },
+      {
+        path: '/student/class',
+        name: 'StudentClass',
+        component: () => import('~/pages/student/class.vue'),
+        meta: {
+          title: '班级管理',
+        },
+      },
+      {
+        path: '/student/statistics',
+        name: 'StudentStatistics',
+        component: () => import('~/pages/student/statistics.vue'),
+        meta: {
+          title: '统计报表',
+        },
+      },
+      {
+        path: '/student/attendance',
+        name: 'StudentAttendance',
+        component: () => import('~/pages/student/attendance.vue'),
+        meta: {
+          title: '查课模式',
+          keepAlive: true,
+        },
+      },
+      {
+        path: '/student/attendance-records',
+        name: 'StudentAttendanceRecords',
+        component: () => import('~/pages/student/attendance-records.vue'),
+        meta: {
+          title: '查课记录',
+        },
+      },
+      {
+        path: '/student/weekly-reports',
+        name: 'StudentWeeklyReports',
+        component: () => import('~/pages/student/weekly-reports.vue'),
+        meta: {
+          title: '学生周报',
+        },
+      },
+      {
+        path: '/student/divisions',
+        name: 'StudentDivisions',
+        component: () => import('~/pages/student/divisions.vue'),
+        meta: {
+          title: '学部管理',
         },
       },
     ],
   },
   {
-    path: '/list',
-    redirect: '/list/card-list',
-    name: 'List',
+    path: '/tools',
+    redirect: '/tools/system',
+    name: 'Tools',
     meta: {
-      title: '列表页',
-      icon: 'TableOutlined',
-      locale: 'menu.list',
+      title: '系统工具',
+      icon: 'ToolOutlined',
     },
     component: basicRouteMap.RouteView,
     children: [
       {
-        path: '/list/card-list',
-        name: 'CardList',
-        component: () => import('~/pages/list/card-list.vue'),
+        path: '/tools/system',
+        name: 'ToolsSystem',
+        component: () => import('~/pages/tools/system.vue'),
         meta: {
-          title: '卡片列表',
-          locale: 'menu.list.card-list',
+          title: '系统信息',
         },
       },
       {
-        path: '/list/table-list',
-        name: 'ConsultTable',
-        component: () => import('~/pages/list/table-list.vue'),
+        path: '/tools/message',
+        name: 'ToolsMessage',
+        component: () => import('~/pages/tools/message.vue'),
         meta: {
-          title: '查询表格',
-          locale: 'menu.list.consult-table',
+          title: '消息管理',
         },
       },
       {
-        path: '/list/crud-table',
-        name: 'CrudTable',
-        component: () => import('~/pages/list/crud-table.vue'),
+        path: '/tools/pincode',
+        name: 'ToolsPinCode',
+        component: () => import('~/pages/tools/pincode.vue'),
         meta: {
-          title: '增删改查表格',
-          locale: 'menu.list.crud-table',
+          title: '卡密管理',
         },
-      },
-      {
-        path: '/list/basic-list',
-        name: 'BasicList',
-        component: () => import('~/pages/list/basic-list.vue'),
-        meta: {
-          title: '标准列表',
-          locale: 'menu.list.basic-list',
-        },
-      },
-      {
-        path: '/list/search-list',
-        name: 'SearchList',
-        component: () => import('~/pages/list/search-list/index.vue'),
-        meta: {
-          title: '搜索列表',
-          locale: 'menu.list.search-list',
-        },
-        redirect: '/list/search-list/articles',
-        children: [
-          {
-            path: '/list/search-list/articles',
-            name: 'SearchListArticles',
-            component: () => import('~/pages/list/search-list/articles.vue'),
-            meta: {
-              title: '搜索列表（文章）',
-              locale: 'menu.list.search-list.articles',
-            },
-          },
-          {
-            path: '/list/search-list/projects',
-            name: 'SearchListProjects',
-            component: () => import('~/pages/list/search-list/projects.vue'),
-            meta: {
-              title: '搜索列表（项目）',
-              locale: 'menu.list.search-list.projects',
-            },
-          },
-          {
-            path: '/list/search-list/applications',
-            name: 'SearchListApplications',
-            component: () => import('~/pages/list/search-list/applications.vue'),
-            meta: {
-              title: '搜索列表（应用）',
-              locale: 'menu.list.search-list.applications',
-            },
-          },
-        ],
       },
     ],
   },
@@ -411,7 +195,6 @@ export default [
     meta: {
       title: '个人页',
       icon: 'UserOutlined',
-      locale: 'menu.account',
     },
     component: basicRouteMap.RouteView,
     children: [
@@ -421,7 +204,6 @@ export default [
         component: () => import('~/pages/account/center.vue'),
         meta: {
           title: '个人主页',
-          locale: 'menu.account.center',
         },
       },
       {
@@ -430,7 +212,6 @@ export default [
         component: () => import('~/pages/account/settings.vue'),
         meta: {
           title: '个人设置',
-          locale: 'menu.account.settings',
         },
       },
       {
@@ -439,9 +220,16 @@ export default [
         component: () => import('~/pages/account/settings.vue'),
         meta: {
           title: '个人设置1',
-          locale: 'menu.account.settings',
           hideInMenu: true,
           parentKeys: ['/account/settings'],
+        },
+      },
+      {
+        path: '/account/api-keys',
+        name: 'AccountApiKeys',
+        component: () => import('~/pages/account/api-keys.vue'),
+        meta: {
+          title: 'API 密钥',
         },
       },
     ],

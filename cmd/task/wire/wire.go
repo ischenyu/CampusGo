@@ -6,12 +6,14 @@ package wire
 import (
 	"github.com/google/wire"
 	"github.com/spf13/viper"
-	"nunu-layout-admin/internal/repository"
-	"nunu-layout-admin/internal/server"
-	"nunu-layout-admin/internal/task"
-	"nunu-layout-admin/pkg/app"
-	"nunu-layout-admin/pkg/log"
-	"nunu-layout-admin/pkg/sid"
+	"github.com/ischenyu/campus-go/internal/repository"
+	"github.com/ischenyu/campus-go/internal/server"
+	"github.com/ischenyu/campus-go/internal/service"
+	"github.com/ischenyu/campus-go/internal/task"
+	"github.com/ischenyu/campus-go/pkg/app"
+	"github.com/ischenyu/campus-go/pkg/jwt"
+	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/campus-go/pkg/sid"
 )
 
 var repositorySet = wire.NewSet(
@@ -21,11 +23,20 @@ var repositorySet = wire.NewSet(
 	repository.NewTransaction,
 	repository.NewUserRepository,
 	repository.NewCasbinEnforcer,
+	repository.NewClassRepository,
+	repository.NewAttendanceRepository,
+	repository.NewDeductionRepository,
+	repository.NewWeeklyReportRepository,
+)
+
+var serviceSet = wire.NewSet(
+	service.NewService,
+	service.NewWeeklyReportService,
 )
 
 var taskSet = wire.NewSet(
 	task.NewTask,
-	task.NewUserTask,
+	task.NewWeeklyReportTask,
 )
 var serverSet = wire.NewSet(
 	server.NewTaskServer,
@@ -37,16 +48,18 @@ func newApp(
 ) *app.App {
 	return app.NewApp(
 		app.WithServer(task),
-		app.WithName("demo-task"),
+		app.WithName("campusgo-task"),
 	)
 }
 
 func NewWire(*viper.Viper, *log.Logger) (*app.App, func(), error) {
 	panic(wire.Build(
 		repositorySet,
+		serviceSet,
 		taskSet,
 		serverSet,
 		newApp,
 		sid.NewSid,
+		jwt.NewJwt,
 	))
 }

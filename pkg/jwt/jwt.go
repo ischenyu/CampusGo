@@ -18,6 +18,9 @@ type MyCustomClaims struct {
 	jwt.RegisteredClaims
 }
 
+// MFAPendingSubject 两步验证中间令牌的 Subject，标识「密码已校验，等待 MFA 验证」。
+const MFAPendingSubject = "mfa-pending"
+
 func NewJwt(conf *viper.Viper) *JWT {
 	return &JWT{key: []byte(conf.GetString("security.jwt.key"))}
 }
@@ -42,6 +45,20 @@ func (j *JWT) GenToken(userId uint, expiresAt time.Time) (string, error) {
 		return "", err
 	}
 	return tokenString, nil
+}
+
+// GenMFAToken 生成短期的两步验证中间令牌（不能直接访问业务接口）。
+func (j *JWT) GenMFAToken(userId uint, expiresAt time.Time) (string, error) {
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, MyCustomClaims{
+		UserId: userId,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   MFAPendingSubject,
+			ExpiresAt: jwt.NewNumericDate(expiresAt),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			NotBefore: jwt.NewNumericDate(time.Now()),
+		},
+	})
+	return token.SignedString(j.key)
 }
 
 func (j *JWT) ParseToken(tokenString string) (*MyCustomClaims, error) {

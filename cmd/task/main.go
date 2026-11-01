@@ -3,9 +3,9 @@ package main
 import (
 	"context"
 	"flag"
-	"nunu-layout-admin/cmd/task/wire"
-	"nunu-layout-admin/pkg/config"
-	"nunu-layout-admin/pkg/log"
+	"github.com/ischenyu/campus-go/cmd/task/wire"
+	"github.com/ischenyu/campus-go/pkg/config"
+	"github.com/ischenyu/campus-go/pkg/log"
 )
 
 func main() {

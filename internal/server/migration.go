@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"github.com/casbin/casbin/v2"
@@ -9,10 +10,10 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 	"net/http"
-	v1 "nunu-layout-admin/api/v1"
-	"nunu-layout-admin/internal/model"
-	"nunu-layout-admin/pkg/log"
-	"nunu-layout-admin/pkg/sid"
+	v1 "github.com/ischenyu/campus-go/api/v1"
+	"github.com/ischenyu/campus-go/internal/model"
+	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/campus-go/pkg/sid"
 	"os"
 )
 
@@ -37,100 +38,186 @@ func NewMigrateServer(
 	}
 }
 func (m *MigrateServer) Start(ctx context.Context) error {
-	m.db.Migrator().DropTable(
-		&model.AdminUser{},
-		&model.Menu{},
-		&model.Role{},
-		&model.Api{},
-	)
+	if err := m.migrate(ctx); err != nil {
+		m.log.Error("AutoMigrate failed", zap.Error(err))
+		os.Exit(1)
+	}
+	m.log.Info("AutoMigrate success")
+	os.Exit(0)
+	return nil
+}
+
+// migrate 迁移只做「补表/补列/补初始化配置」，不会删除或覆盖已有的用户、学生、菜单、权限等数据。
+// 任何一步失败都会立即退出（退出码 1），避免迁移失败后进程挂起。
+func (m *MigrateServer) migrate(ctx context.Context) error {
+	if err := m.autoMigrate(ctx); err != nil {
+		return err
+	}
+	if err := m.cleanupDeprecatedMenus(ctx); err != nil {
+		return err
+	}
+	if err := m.ensureAdminUser(ctx); err != nil {
+		return err
+	}
+	if err := m.ensureMenuData(ctx); err != nil {
+		return err
+	}
+	if err := m.ensureApisData(ctx); err != nil {
+		return err
+	}
+	if err := m.ensureRBAC(ctx); err != nil {
+		return err
+	}
+	m.resetPostgresSequences()
+	return nil
+}
+
+// autoMigrate 补表/补列并回填历史字段，重复执行安全。
+func (m *MigrateServer) autoMigrate(ctx context.Context) error {
 	if err := m.db.AutoMigrate(
 		&model.AdminUser{},
 		&model.Menu{},
 		&model.Role{},
 		&model.Api{},
+		&model.Division{},
+		&model.Class{},
+		&model.Student{},
+		&model.DeductionRecord{},
+		&model.StudyAttendance{},
+		&model.ApiKey{},
+		&model.WeeklyReport{},
+		&model.AdminUserClass{},
+		&model.Message{},
+		&model.PinCode{},
+		&model.Starter{},
 	); err != nil {
-		m.log.Error("user migrate error", zap.Error(err))
 		return err
 	}
-	err := m.initialAdminUser(ctx)
-	if err != nil {
-		m.log.Error("initialAdminUser error", zap.Error(err))
+	// 兼容历史数据：为旧班级补齐 division_id，为旧查课记录补齐类型名称
+	if err := m.db.Exec("UPDATE classes SET division_id = 0 WHERE division_id IS NULL").Error; err != nil {
+		m.log.Warn("backfill classes.division_id failed", zap.Error(err))
 	}
-
-	err = m.initialMenuData(ctx)
-	if err != nil {
-		m.log.Error("initialMenuData error", zap.Error(err))
+	if err := m.db.Exec("UPDATE study_attendances SET mode_name = '晚自习' WHERE (mode = 'evening' OR mode = '') AND (mode_name IS NULL OR mode_name = '')").Error; err != nil {
+		m.log.Warn("backfill study_attendances.mode_name failed", zap.Error(err))
 	}
-
-	err = m.initialApisData(ctx)
-	if err != nil {
-		m.log.Error("initialApisData error", zap.Error(err))
+	// 旧版本在 PostgreSQL 上给 classes.division_id 建过外键，导致未分配学部（0）的班级无法写入；启动时自动清理。
+	if m.db.Dialector.Name() == "postgres" {
+		if err := m.db.Exec("ALTER TABLE classes DROP CONSTRAINT IF EXISTS fk_classes_division").Error; err != nil {
+			m.log.Warn("drop legacy fk_classes_division failed", zap.Error(err))
+		}
 	}
-
-	err = m.initialRBAC(ctx)
-	if err != nil {
-		m.log.Error("initialRBAC error", zap.Error(err))
-	}
-
-	m.log.Info("AutoMigrate success")
-	os.Exit(0)
 	return nil
 }
 func (m *MigrateServer) Stop(ctx context.Context) error {
 	m.log.Info("AutoMigrate stop")
 	return nil
 }
-func (m *MigrateServer) initialAdminUser(ctx context.Context) error {
+
+// resetPostgresSequences 修复 PostgreSQL 下显式指定 ID 初始化数据后自增序列未推进的问题，
+// 否则后续插入会触发主键冲突（admin_users_pkey 等）。
+func (m *MigrateServer) resetPostgresSequences() {
+	if m.db.Dialector.Name() != "postgres" {
+		return
+	}
+	tables := []string{
+		"admin_users",
+		"menu",
+		"roles",
+		"api",
+		"classes",
+		"students",
+		"deduction_records",
+		"study_attendances",
+		"divisions",
+		"api_keys",
+		"weekly_reports",
+		"admin_user_classes",
+		"messages",
+		"starters",
+	}
+	for _, table := range tables {
+		var sequence sql.NullString
+		if err := m.db.Raw("SELECT pg_get_serial_sequence(?, 'id')", table).Scan(&sequence).Error; err != nil {
+			m.log.Warn("query postgres sequence failed", zap.String("table", table), zap.Error(err))
+			continue
+		}
+		if !sequence.Valid || sequence.String == "" {
+			continue
+		}
+		stmt := fmt.Sprintf(
+			"SELECT setval('%s'::regclass, COALESCE((SELECT MAX(id) FROM %s), 0) + 1, false)",
+			sequence.String, table,
+		)
+		if err := m.db.Exec(stmt).Error; err != nil {
+			m.log.Warn("reset postgres sequence failed", zap.String("table", table), zap.Error(err))
+			continue
+		}
+		m.log.Info("reset postgres sequence success", zap.String("table", table), zap.String("sequence", sequence.String))
+	}
+}
+
+// ensureAdminUser 仅在账号不存在时创建默认账号，不会覆盖已有用户的密码或资料。
+func (m *MigrateServer) ensureAdminUser(ctx context.Context) error {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte("123456"), bcrypt.DefaultCost)
 	if err != nil {
 		return err
 	}
-	err = m.db.Create(&model.AdminUser{
-		Model:    gorm.Model{ID: 1},
-		Username: "admin",
-		Password: string(hashedPassword),
-		Nickname: "Admin",
-	}).Error
-	return m.db.Create(&model.AdminUser{
-		Model:    gorm.Model{ID: 2},
-		Username: "user",
-		Password: string(hashedPassword),
-		Nickname: "运营人员",
-	}).Error
-
+	defaults := []model.AdminUser{
+		{Model: gorm.Model{ID: 1}, Username: "admin", Nickname: "Admin"},
+		{Model: gorm.Model{ID: 2}, Username: "user", Nickname: "运营人员"},
+	}
+	for i := range defaults {
+		var count int64
+		if err := m.db.Model(&model.AdminUser{}).Where("username = ?", defaults[i].Username).Count(&count).Error; err != nil {
+			return err
+		}
+		if count > 0 {
+			continue
+		}
+		defaults[i].Password = string(hashedPassword)
+		if err := m.db.Create(&defaults[i]).Error; err != nil {
+			return err
+		}
+		m.log.Info("create default admin user", zap.String("username", defaults[i].Username))
+	}
+	return nil
 }
-func (m *MigrateServer) initialRBAC(ctx context.Context) error {
+func (m *MigrateServer) ensureRBAC(ctx context.Context) error {
+	// 只补齐缺失的角色与默认权限，不清空策略、不覆盖用户已调整的权限。
 	roles := []model.Role{
 		{Sid: model.AdminRole, Name: "超级管理员"},
 		{Sid: "1000", Name: "运营人员"},
 		{Sid: "1001", Name: "访客"},
+		{Sid: "2000", Name: "班级管理员"},
 	}
-	if err := m.db.Create(&roles).Error; err != nil {
-		return err
+	for _, role := range roles {
+		var count int64
+		if err := m.db.Model(&model.Role{}).Where("sid = ?", role.Sid).Count(&count).Error; err != nil {
+			return err
+		}
+		if count > 0 {
+			continue
+		}
+		if err := m.db.Create(&role).Error; err != nil {
+			return err
+		}
 	}
-	m.e.ClearPolicy()
-	err := m.e.SavePolicy()
-	if err != nil {
-		m.log.Error("m.e.SavePolicy error", zap.Error(err))
-		return err
-	}
-	_, err = m.e.AddRoleForUser(model.AdminUserID, model.AdminRole)
+	_, err := m.e.AddRoleForUser(model.AdminUserID, model.AdminRole)
 	if err != nil {
 		m.log.Error("m.e.AddRoleForUser error", zap.Error(err))
 		return err
 	}
-	menuList := make([]v1.MenuDataItem, 0)
-	err = json.Unmarshal([]byte(menuData), &menuList)
-	if err != nil {
-		m.log.Error("json.Unmarshal error", zap.Error(err))
+	// 以数据库中现有的菜单/接口为准补全超管权限（AddPermissionForUser 幂等）。
+	menuList := make([]model.Menu, 0)
+	if err := m.db.Find(&menuList).Error; err != nil {
+		m.log.Error("m.db.Find(&menuList).Error error", zap.Error(err))
 		return err
 	}
 	for _, item := range menuList {
 		m.addPermissionForRole(model.AdminRole, model.MenuResourcePrefix+item.Path, "read")
 	}
 	apiList := make([]model.Api, 0)
-	err = m.db.Find(&apiList).Error
-	if err != nil {
+	if err := m.db.Find(&apiList).Error; err != nil {
 		m.log.Error("m.db.Find(&apiList).Error error", zap.Error(err))
 		return err
 	}
@@ -144,17 +231,83 @@ func (m *MigrateServer) initialRBAC(ctx context.Context) error {
 		m.log.Error("m.e.AddRoleForUser error", zap.Error(err))
 		return err
 	}
-	m.addPermissionForRole("1000", model.MenuResourcePrefix+"/profile/basic", "read")
-	m.addPermissionForRole("1000", model.MenuResourcePrefix+"/profile/advanced", "read")
-	m.addPermissionForRole("1000", model.MenuResourcePrefix+"/profile", "read")
 	m.addPermissionForRole("1000", model.MenuResourcePrefix+"/dashboard", "read")
-	m.addPermissionForRole("1000", model.MenuResourcePrefix+"/dashboard/workplace", "read")
 	m.addPermissionForRole("1000", model.MenuResourcePrefix+"/dashboard/analysis", "read")
 	m.addPermissionForRole("1000", model.MenuResourcePrefix+"/account/settings", "read")
 	m.addPermissionForRole("1000", model.MenuResourcePrefix+"/account/center", "read")
 	m.addPermissionForRole("1000", model.MenuResourcePrefix+"/account", "read")
 	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/menus", http.MethodGet)
 	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/admin/user", http.MethodGet)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/admin/password", http.MethodPut)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/admin/security", http.MethodGet)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/admin/security", http.MethodPut)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/admin/mfa/setup", http.MethodPost)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/admin/mfa/enable", http.MethodPost)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/admin/mfa/disable", http.MethodPost)
+	// 个人主页展示真实数据所需的只读接口
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/student/classes/all", http.MethodGet)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/student/deductions", http.MethodGet)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/student/statistics", http.MethodGet)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/student/attendance/classes", http.MethodGet)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/student/attendance", http.MethodGet)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/student/attendance/summary", http.MethodGet)
+	m.addPermissionForRole("1000", model.MenuResourcePrefix+"/account/api-keys", "read")
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/admin/api-keys", http.MethodGet)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/admin/api-key", http.MethodPost)
+	m.addPermissionForRole("1000", model.ApiResourcePrefix+"/v1/admin/api-key", http.MethodDelete)
+
+	// 班级管理员角色：可访问学生管理、查课模式与个人主页，数据范围限制在其被分配的班级内
+	studentMenus := []string{
+		"/student", "/student/students", "/student/deductions", "/student/class", "/student/statistics",
+		"/student/attendance", "/student/attendance-records",
+		"/account", "/account/center", "/account/settings", "/account/api-keys",
+	}
+	for _, path := range studentMenus {
+		m.addPermissionForRole("2000", model.MenuResourcePrefix+path, "read")
+	}
+	studentApis := [][2]string{
+		{"/v1/menus", http.MethodGet},
+		{"/v1/admin/user", http.MethodGet},
+		{"/v1/admin/password", http.MethodPut},
+		{"/v1/admin/security", http.MethodGet},
+		{"/v1/admin/security", http.MethodPut},
+		{"/v1/admin/mfa/setup", http.MethodPost},
+		{"/v1/admin/mfa/enable", http.MethodPost},
+		{"/v1/admin/mfa/disable", http.MethodPost},
+		{"/v1/student/classes", http.MethodGet},
+		{"/v1/student/divisions", http.MethodGet},
+		{"/v1/student/classes/all", http.MethodGet},
+		{"/v1/student/students", http.MethodGet},
+		{"/v1/student/students", http.MethodDelete},
+		{"/v1/student/student", http.MethodPost},
+		{"/v1/student/student", http.MethodPut},
+		{"/v1/student/student", http.MethodDelete},
+		{"/v1/student/student/import", http.MethodPost},
+		{"/v1/student/student/import/template", http.MethodGet},
+		{"/v1/student/student/export", http.MethodGet},
+		{"/v1/student/deductions", http.MethodGet},
+		{"/v1/student/deductions", http.MethodDelete},
+		{"/v1/student/deduction", http.MethodPost},
+		{"/v1/student/deduction/batch", http.MethodPost},
+		{"/v1/student/deduction", http.MethodDelete},
+		{"/v1/student/deduction/export", http.MethodGet},
+		{"/v1/student/statistics", http.MethodGet},
+		{"/v1/student/attendance/classes", http.MethodGet},
+		{"/v1/student/attendance/batch", http.MethodPost},
+		{"/v1/student/attendance", http.MethodGet},
+		{"/v1/student/attendance", http.MethodDelete},
+		{"/v1/student/attendance/summary", http.MethodGet},
+		{"/v1/student/attendance/export", http.MethodGet},
+		{"/v1/admin/api-keys", http.MethodGet},
+		{"/v1/admin/api-key", http.MethodPost},
+		{"/v1/admin/api-key", http.MethodDelete},
+		{"/v1/message", http.MethodGet},
+		{"/v1/message", http.MethodPost},
+		{"/v1/message", http.MethodDelete},
+	}
+	for _, item := range studentApis {
+		m.addPermissionForRole("2000", model.ApiResourcePrefix+item[0], item[1])
+	}
 
 	return nil
 }
@@ -166,11 +319,17 @@ func (m *MigrateServer) addPermissionForRole(role, resource, action string) {
 	}
 	fmt.Printf("为角色 %s 添加权限: %s %s\n", role, resource, action)
 }
-func (m *MigrateServer) initialApisData(ctx context.Context) error {
+func (m *MigrateServer) ensureApisData(ctx context.Context) error {
 	initialApis := []model.Api{
 
 		{Group: "基础API", Name: "获取用户菜单列表", Path: "/v1/menus", Method: http.MethodGet},
 		{Group: "基础API", Name: "获取管理员信息", Path: "/v1/admin/user", Method: http.MethodGet},
+		{Group: "基础API", Name: "修改当前用户密码", Path: "/v1/admin/password", Method: http.MethodPut},
+		{Group: "用户模块", Name: "获取账号安全设置", Path: "/v1/admin/security", Method: http.MethodGet},
+		{Group: "用户模块", Name: "更新账号安全设置", Path: "/v1/admin/security", Method: http.MethodPut},
+		{Group: "用户模块", Name: "生成两步验证密钥", Path: "/v1/admin/mfa/setup", Method: http.MethodPost},
+		{Group: "用户模块", Name: "开启两步验证", Path: "/v1/admin/mfa/enable", Method: http.MethodPost},
+		{Group: "用户模块", Name: "关闭两步验证", Path: "/v1/admin/mfa/disable", Method: http.MethodPost},
 
 		{Group: "菜单管理", Name: "获取管理菜单", Path: "/v1/admin/menus", Method: http.MethodGet},
 		{Group: "菜单管理", Name: "创建菜单", Path: "/v1/admin/menu", Method: http.MethodPost},
@@ -194,22 +353,157 @@ func (m *MigrateServer) initialApisData(ctx context.Context) error {
 		{Group: "权限模块", Name: "创建API", Path: "/v1/admin/api", Method: http.MethodPost},
 		{Group: "权限模块", Name: "更新API", Path: "/v1/admin/api", Method: http.MethodPut},
 		{Group: "权限模块", Name: "删除API", Path: "/v1/admin/api", Method: http.MethodDelete},
+
+		{Group: "学生管理", Name: "获取学部列表", Path: "/v1/student/divisions", Method: http.MethodGet},
+		{Group: "学生管理", Name: "创建学部", Path: "/v1/student/division", Method: http.MethodPost},
+		{Group: "学生管理", Name: "更新学部", Path: "/v1/student/division", Method: http.MethodPut},
+		{Group: "学生管理", Name: "删除学部", Path: "/v1/student/division", Method: http.MethodDelete},
+		{Group: "学生管理", Name: "批量分配班级到学部", Path: "/v1/student/division/classes", Method: http.MethodPut},
+		{Group: "学生管理", Name: "获取班级列表", Path: "/v1/student/classes", Method: http.MethodGet},
+		{Group: "学生管理", Name: "获取全部班级", Path: "/v1/student/classes/all", Method: http.MethodGet},
+		{Group: "学生管理", Name: "创建班级", Path: "/v1/student/class", Method: http.MethodPost},
+		{Group: "学生管理", Name: "更新班级", Path: "/v1/student/class", Method: http.MethodPut},
+		{Group: "学生管理", Name: "删除班级", Path: "/v1/student/class", Method: http.MethodDelete},
+		{Group: "学生管理", Name: "分配班级管理员", Path: "/v1/student/class/admins", Method: http.MethodPut},
+		{Group: "学生管理", Name: "获取学生列表", Path: "/v1/student/students", Method: http.MethodGet},
+		{Group: "学生管理", Name: "批量删除学生", Path: "/v1/student/students", Method: http.MethodDelete},
+		{Group: "学生管理", Name: "创建学生", Path: "/v1/student/student", Method: http.MethodPost},
+		{Group: "学生管理", Name: "更新学生", Path: "/v1/student/student", Method: http.MethodPut},
+		{Group: "学生管理", Name: "删除学生", Path: "/v1/student/student", Method: http.MethodDelete},
+		{Group: "学生管理", Name: "导入学生信息", Path: "/v1/student/student/import", Method: http.MethodPost},
+		{Group: "学生管理", Name: "下载导入模板", Path: "/v1/student/student/import/template", Method: http.MethodGet},
+		{Group: "学生管理", Name: "导出学生列表", Path: "/v1/student/student/export", Method: http.MethodGet},
+		{Group: "学生管理", Name: "获取扣分记录", Path: "/v1/student/deductions", Method: http.MethodGet},
+		{Group: "学生管理", Name: "批量删除扣分记录", Path: "/v1/student/deductions", Method: http.MethodDelete},
+		{Group: "学生管理", Name: "新增扣分记录", Path: "/v1/student/deduction", Method: http.MethodPost},
+		{Group: "学生管理", Name: "批量扣分", Path: "/v1/student/deduction/batch", Method: http.MethodPost},
+		{Group: "学生管理", Name: "删除扣分记录", Path: "/v1/student/deduction", Method: http.MethodDelete},
+		{Group: "学生管理", Name: "导出扣分记录", Path: "/v1/student/deduction/export", Method: http.MethodGet},
+		{Group: "学生管理", Name: "获取扣分统计", Path: "/v1/student/statistics", Method: http.MethodGet},
+
+		{Group: "学生管理", Name: "获取晚自习查课班级", Path: "/v1/student/attendance/classes", Method: http.MethodGet},
+		{Group: "学生管理", Name: "提交晚自习查课", Path: "/v1/student/attendance/batch", Method: http.MethodPost},
+		{Group: "学生管理", Name: "获取晚自习查课记录", Path: "/v1/student/attendance", Method: http.MethodGet},
+		{Group: "学生管理", Name: "批量删除晚自习查课记录", Path: "/v1/student/attendance", Method: http.MethodDelete},
+		{Group: "学生管理", Name: "导出查课记录报表", Path: "/v1/student/attendance/export", Method: http.MethodGet},
+		{Group: "学生管理", Name: "获取晚自习查课汇总", Path: "/v1/student/attendance/summary", Method: http.MethodGet},
+
+		{Group: "用户模块", Name: "获取我的API密钥", Path: "/v1/admin/api-keys", Method: http.MethodGet},
+		{Group: "用户模块", Name: "创建我的API密钥", Path: "/v1/admin/api-key", Method: http.MethodPost},
+		{Group: "用户模块", Name: "删除我的API密钥", Path: "/v1/admin/api-key", Method: http.MethodDelete},
+
+		{Group: "学生管理", Name: "获取学生周报列表", Path: "/v1/admin/weekly-reports", Method: http.MethodGet},
+		{Group: "学生管理", Name: "获取学生周报详情", Path: "/v1/admin/weekly-report", Method: http.MethodGet},
+		{Group: "学生管理", Name: "生成学生周报", Path: "/v1/admin/weekly-report/generate", Method: http.MethodPost},
+		{Group: "学生管理", Name: "删除学生周报", Path: "/v1/admin/weekly-report", Method: http.MethodDelete},
+
+		{Group: "系统工具", Name: "获取消息列表", Path: "/v1/message", Method: http.MethodGet},
+		{Group: "系统工具", Name: "新增消息", Path: "/v1/message", Method: http.MethodPost},
+		{Group: "系统工具", Name: "删除消息", Path: "/v1/message", Method: http.MethodDelete},
+		{Group: "系统工具", Name: "批量生成卡密", Path: "/v1/pinCode/add", Method: http.MethodPost},
+		{Group: "系统工具", Name: "获取卡密列表", Path: "/v1/pinCode/list", Method: http.MethodGet},
+		{Group: "系统工具", Name: "新建客户端记录", Path: "/v1/client/new", Method: http.MethodPost},
+		{Group: "系统工具", Name: "获取系统信息", Path: "/v1/tools/system-info", Method: http.MethodGet},
 	}
 
-	return m.db.Create(&initialApis).Error
+	var existing []model.Api
+	if err := m.db.Find(&existing).Error; err != nil {
+		return err
+	}
+	seen := make(map[string]struct{}, len(existing))
+	for _, item := range existing {
+		seen[item.Path+"|"+item.Method] = struct{}{}
+	}
+	missing := make([]model.Api, 0)
+	for _, item := range initialApis {
+		key := item.Path + "|" + item.Method
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		missing = append(missing, item)
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	return m.db.Create(&missing).Error
 }
-func (m *MigrateServer) initialMenuData(ctx context.Context) error {
+
+// deprecatedMenuPaths 已下线的模板演示页面菜单，迁移/启动时会清理（含角色菜单权限）。
+var deprecatedMenuPaths = []string{
+	"/form", "/form/basic-form", "/form/step-form", "/form/advanced-form",
+	"/link", "/link/iframe", "/link/antdv", "https://www.baidu.com",
+	"/menu", "/menu/menu1", "/menu/menu2", "/menu/menu3", "/menu/menu3/menu1", "/menu/menu3/menu2",
+	"/menu/menu4", "/menu/menu4/menu1", "/menu/menu4/menu2",
+	"/exception", "/exception/403", "/exception/404", "/exception/500",
+	"/result", "/result/success", "/result/fail",
+	"/list", "/list/card-list", "/list/table-list", "/list/crud-table", "/list/basic-list",
+	"/list/search-list", "/list/search-list/articles", "/list/search-list/projects", "/list/search-list/applications",
+	"/profile", "/profile/basic", "/profile/advanced",
+	"/dashboard/monitor", "/dashboard/workplace",
+}
+
+var deprecatedMenuSet = func() map[string]bool {
+	set := make(map[string]bool, len(deprecatedMenuPaths))
+	for _, path := range deprecatedMenuPaths {
+		set[path] = true
+	}
+	return set
+}()
+
+// cleanupDeprecatedMenus 删除已下线的演示菜单及对应角色菜单权限，重复执行安全。
+func (m *MigrateServer) cleanupDeprecatedMenus(ctx context.Context) error {
+	if err := m.db.Where("path IN ?", deprecatedMenuPaths).Delete(&model.Menu{}).Error; err != nil {
+		return err
+	}
+	for _, path := range deprecatedMenuPaths {
+		if _, err := m.e.RemoveFilteredPolicy(1, model.MenuResourcePrefix+path, "read"); err != nil {
+			m.log.Warn("remove deprecated menu policy failed", zap.String("path", path), zap.Error(err))
+		}
+	}
+	return nil
+}
+
+// ensureMenuData 只插入缺失的默认菜单，已存在的菜单保持原样（不覆盖用户修改），且不再插入已下线的演示菜单。
+func (m *MigrateServer) ensureMenuData(ctx context.Context) error {
 	menuList := make([]v1.MenuDataItem, 0)
 	err := json.Unmarshal([]byte(menuData), &menuList)
 	if err != nil {
 		m.log.Error("json.Unmarshal error", zap.Error(err))
 		return err
 	}
+	var existing []model.Menu
+	if err := m.db.Find(&existing).Error; err != nil {
+		return err
+	}
+	ids := make(map[uint]struct{}, len(existing))
+	paths := make(map[string]struct{}, len(existing))
+	for _, item := range existing {
+		ids[item.ID] = struct{}{}
+		paths[item.Path] = struct{}{}
+	}
 	menuListDb := make([]model.Menu, 0)
 	for _, item := range menuList {
+		if deprecatedMenuSet[item.Path] {
+			continue
+		}
+		if _, ok := paths[item.Path]; ok {
+			continue
+		}
+		// 默认 ID 已被其它菜单占用时，退化为自增 ID 插入，避免新菜单丢失。
+		menuID := item.ID
+		if menuID != 0 {
+			if _, ok := ids[uint(menuID)]; ok {
+				menuID = 0
+			}
+		}
+		if menuID != 0 {
+			ids[uint(menuID)] = struct{}{}
+		}
+		paths[item.Path] = struct{}{}
 		menuListDb = append(menuListDb, model.Menu{
 			Model: gorm.Model{
-				ID: item.ID,
+				ID: menuID,
 			},
 			ParentID:   item.ParentID,
 			Path:       item.Path,
@@ -224,6 +518,9 @@ func (m *MigrateServer) initialMenuData(ctx context.Context) error {
 			KeepAlive:  item.KeepAlive,
 			HideInMenu: item.HideInMenu,
 		})
+	}
+	if len(menuListDb) == 0 {
+		return nil
 	}
 	return m.db.Create(&menuListDb).Error
 }
@@ -241,7 +538,7 @@ var menuData = `[
   {
     "id": 2,
     "parentId": 0,
-    "title": "分析页",
+    "title": "数据总览",
     "icon": "DashboardOutlined",
     "component": "/dashboard/analysis",
     "path": "/dashboard/analysis",
@@ -693,5 +990,123 @@ var menuData = `[
     "title": "菜单2-1-2",
     "keepAlive": true,
     "locale": "menu.menu4.menu2"
+  },
+  {
+    "id": 60,
+    "parentId": 0,
+    "title": "学生管理",
+    "icon": "TeamOutlined",
+    "component": "RouteView",
+    "redirect": "/student/students",
+    "path": "/student",
+    "name": "Student",
+    "weight": 3
+  },
+  {
+    "id": 61,
+    "parentId": 60,
+    "path": "/student/students",
+    "title": "学生列表",
+    "name": "StudentList",
+    "component": "/student/student"
+  },
+  {
+    "id": 62,
+    "parentId": 60,
+    "path": "/student/deductions",
+    "title": "扣分记录",
+    "name": "StudentDeductions",
+    "component": "/student/deduction"
+  },
+  {
+    "id": 63,
+    "parentId": 60,
+    "path": "/student/class",
+    "title": "班级管理",
+    "name": "StudentClass",
+    "component": "/student/class"
+  },
+  {
+    "id": 64,
+    "parentId": 60,
+    "path": "/student/statistics",
+    "title": "统计报表",
+    "name": "StudentStatistics",
+    "component": "/student/statistics"
+  },
+  {
+    "id": 69,
+    "parentId": 60,
+    "path": "/student/attendance",
+    "title": "查课模式",
+    "name": "StudentAttendance",
+    "component": "/student/attendance",
+    "keepAlive": true
+  },
+  {
+    "id": 70,
+    "parentId": 60,
+    "path": "/student/attendance-records",
+    "title": "查课记录",
+    "name": "StudentAttendanceRecords",
+    "component": "/student/attendance-records"
+  },
+  {
+    "id": 71,
+    "parentId": 60,
+    "path": "/student/weekly-reports",
+    "title": "学生周报",
+    "name": "StudentWeeklyReports",
+    "component": "/student/weekly-reports"
+  },
+  {
+    "id": 72,
+    "parentId": 36,
+    "path": "/account/api-keys",
+    "title": "API 密钥",
+    "name": "AccountApiKeys",
+    "component": "/account/api-keys"
+  },
+  {
+    "id": 73,
+    "parentId": 60,
+    "path": "/student/divisions",
+    "title": "学部管理",
+    "name": "StudentDivisions",
+    "component": "/student/divisions"
+  },
+  {
+    "id": 65,
+    "parentId": 0,
+    "title": "系统工具",
+    "icon": "ToolOutlined",
+    "component": "RouteView",
+    "redirect": "/tools/system",
+    "path": "/tools",
+    "name": "Tools"
+  },
+  {
+    "id": 66,
+    "parentId": 65,
+    "path": "/tools/system",
+    "title": "系统信息",
+    "name": "ToolsSystem",
+    "component": "/tools/system"
+  },
+  {
+    "id": 67,
+    "parentId": 65,
+    "path": "/tools/message",
+    "title": "消息管理",
+    "name": "ToolsMessage",
+    "component": "/tools/message"
+  },
+  {
+    "id": 68,
+    "parentId": 65,
+    "path": "/tools/pincode",
+    "title": "卡密管理",
+    "name": "ToolsPinCode",
+    "component": "/tools/pincode"
   }
 ]`

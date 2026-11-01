@@ -10,7 +10,7 @@ router.beforeEach(async (to, _, next) => {
   const userStore = useUserStore()
   const token = useAuthorization()
   if (!token.value) {
-    if (!allowList.includes(to.path) && !to.path.startsWith('/redirect')) {
+    if (!allowList.includes(to.path) && !to.path.startsWith('/redirect') && !to.path.startsWith('/public')) {
       next({
         path: loginPath,
         query: {

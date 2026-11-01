@@ -9,6 +9,14 @@ security:
     app_security: 123456
   jwt:
     key: QQYnRFerJTSEcrfB89fw8prOaObmrch8
+  # 行为验证码（登录时使用）
+  captcha:
+    enabled: true
+    # 验证码有效期（秒）
+    expire: 180
+  limiter:
+    enabled: false
+    rate: 20
 data:
   db:
     user:
@@ -20,6 +28,16 @@ data:
   #    user:
   #      driver: postgres
   #      dsn: host=localhost user=gorm password=gorm dbname=gorm port=9920 sslmode=disable TimeZone=Asia/Shanghai
+  geoip:
+    mmdb_path: ./data/GeoLite2-City.mmdb
+  s3:
+    endpoint: ""
+    access_point: ""
+    access_key: ""
+    secret_key: ""
+    bucket: ""
+    region: ""
+    disable_ssl: false
   redis:
     addr: 127.0.0.1:6350
     password: ""

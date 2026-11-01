@@ -1,70 +1,60 @@
 <script setup>
 import basicSetting from './components/basic-setting.vue'
+import passwordSetting from './components/password-setting.vue'
 import securitySetting from './components/security-setting.vue'
-import accountSetting from './components/account-setting.vue'
-import messageSetting from './components/message-setting.vue'
+import mfaSetting from './components/mfa-setting.vue'
 
-const { t } = useI18n()
+const { isMobile } = useQueryBreakpoints()
 const selectedKeys = ref(['1'])
+const mobileTab = computed({
+  get: () => selectedKeys.value[0],
+  set: (value) => {
+    selectedKeys.value = [value]
+  },
+})
 const items = computed(() => {
   return [
-    {
-      key: '1',
-      label: seti18n('1'),
-      title: 'Navigation One',
-    },
-    {
-      key: '2',
-      label: seti18n('2'),
-      title: 'Navigation Two',
-    },
-    {
-      key: '3',
-      label: seti18n('3'),
-      title: 'Navigation Two',
-    },
-    {
-      key: '4',
-      label: seti18n('4'),
-      title: 'Navigation Two',
-    },
+    { key: '1', label: '基础资料' },
+    { key: '2', label: '账户密码' },
+    { key: '3', label: '密保设置' },
+    { key: '4', label: '两步验证' },
   ]
 })
-function seti18n(key) {
-  switch (key) {
-    case '1':
-      return t('account.settings.basic-setting')
-    case '2':
-      return t('account.settings.security-setting')
-    case '3':
-      return t('account.settings.account-setting')
-    case '4':
-      return t('account.settings.message-setting')
-  }
-}
 </script>
 
 <template>
   <a-card>
-    <a-row :gutter="24">
-      <a-col :span="4" style="padding-left: 0;">
+    <template v-if="isMobile">
+      <a-tabs v-model:active-key="mobileTab">
+        <a-tab-pane key="1" tab="基础资料">
+          <basicSetting />
+        </a-tab-pane>
+        <a-tab-pane key="2" tab="账户密码">
+          <passwordSetting />
+        </a-tab-pane>
+        <a-tab-pane key="3" tab="密保设置">
+          <securitySetting />
+        </a-tab-pane>
+        <a-tab-pane key="4" tab="两步验证">
+          <mfaSetting />
+        </a-tab-pane>
+      </a-tabs>
+    </template>
+    <a-row v-else :gutter="24">
+      <a-col :span="5" style="padding-left: 0;">
         <a-menu
           v-model:selected-keys="selectedKeys"
-          style="width: 250px"
+          style="width: 100%; max-width: 220px"
           mode="inline"
           :items="items"
         />
       </a-col>
-      <a-col :span="20">
+      <a-col :span="19">
         <basicSetting v-if="selectedKeys[0] === '1'" />
-        <securitySetting v-if="selectedKeys[0] === '2'" />
-        <accountSetting v-if="selectedKeys[0] === '3'" />
-        <messageSetting v-if="selectedKeys[0] === '4'" />
+        <passwordSetting v-if="selectedKeys[0] === '2'" />
+        <securitySetting v-if="selectedKeys[0] === '3'" />
+        <mfaSetting v-if="selectedKeys[0] === '4'" />
       </a-col>
     </a-row>
   </a-card>
 </template>
-
-<style scoped lang="less">
-
-</style>

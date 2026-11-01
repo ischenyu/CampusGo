@@ -2,7 +2,7 @@ package handler
 
 import (
 	"github.com/gin-gonic/gin"
-	"nunu-layout-admin/internal/service"
+	"github.com/ischenyu/campus-go/internal/service"
 )
 
 type UserHandler struct {

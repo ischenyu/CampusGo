@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-	"nunu-layout-admin/internal/model"
-	"nunu-layout-admin/internal/repository"
+	"github.com/ischenyu/campus-go/internal/model"
+	"github.com/ischenyu/campus-go/internal/repository"
 )
 
 type UserService interface {

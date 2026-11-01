@@ -37,6 +37,14 @@ export default [
     ],
   },
   {
+    path: '/public/deductions',
+    name: 'PublicDeductions',
+    component: () => import('~/pages/public/deductions.vue'),
+    meta: {
+      title: '最近一周扣分记录',
+    },
+  },
+  {
     path: '/:pathMatch(.*)',
     meta: {
       title: '找不到页面',

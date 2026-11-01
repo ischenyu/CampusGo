@@ -6,11 +6,11 @@ package wire
 import (
 	"github.com/google/wire"
 	"github.com/spf13/viper"
-	"nunu-layout-admin/internal/repository"
-	"nunu-layout-admin/internal/server"
-	"nunu-layout-admin/pkg/app"
-	"nunu-layout-admin/pkg/log"
-	"nunu-layout-admin/pkg/sid"
+	"github.com/ischenyu/campus-go/internal/repository"
+	"github.com/ischenyu/campus-go/internal/server"
+	"github.com/ischenyu/campus-go/pkg/app"
+	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/campus-go/pkg/sid"
 )
 
 var repositorySet = wire.NewSet(

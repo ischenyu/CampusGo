@@ -1,8 +1,8 @@
 {
     "swagger": "2.0",
     "info": {
-        "description": "This is a sample server celler server.",
-        "title": "Nunu Example API",
+        "description": "CampusGo 校园管理后台 API",
+        "title": "CampusGo API",
         "termsOfService": "http://swagger.io/terms/",
         "contact": {
             "name": "API Support",
@@ -17,6 +17,22 @@
     },
     "host": "localhost:8000",
     "paths": {
+        "/healthCheck": {
+            "get": {
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "健康检查",
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/admin/api": {
             "put": {
                 "security": [
@@ -123,6 +139,89 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/api-key": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "创建我的 API 密钥",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.ApiKeyCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.ApiKeyCreateResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "删除我的 API 密钥",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.ApiKeyDeleteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/api-keys": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "获取我的 API 密钥列表",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetApiKeysResponse"
                         }
                     }
                 }
@@ -330,6 +429,123 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/nunu-layout-admin_api_v1.GetMenuResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/mfa/disable": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "关闭两步验证",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.MFADisableRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/mfa/enable": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "开启两步验证",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.MFAEnableRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/mfa/setup": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "生成两步验证密钥",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.MFASetupResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/password": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "修改当前用户密码",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.ChangePasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
                         }
                     }
                 }
@@ -576,6 +792,57 @@
                 }
             }
         },
+        "/v1/admin/security": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "获取账号安全设置",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetSecuritySettingsResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "更新密保手机/备用邮箱/密保问题",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.UpdateSecurityRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/admin/user": {
             "get": {
                 "security": [
@@ -808,6 +1075,206 @@
                 }
             }
         },
+        "/v1/admin/weekly-report": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取学生周报详情",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "周报ID",
+                        "name": "id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetWeeklyReportResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "删除学生周报",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "周报ID",
+                        "name": "id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/weekly-report/generate": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "立即生成学生周报（默认上周）",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GenerateWeeklyReportRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GenerateWeeklyReportResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/weekly-reports": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取学生周报列表",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页数量",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetWeeklyReportsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/captcha": {
+            "get": {
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "获取行为验证码",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.CaptchaResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/client/close": {
+            "post": {
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "关闭客户端启动记录",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.ClientCloseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/client/new": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "新建客户端启动记录",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.ClientNewRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.ClientNewResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/login": {
             "post": {
                 "consumes": [
@@ -841,6 +1308,33 @@
                 }
             }
         },
+        "/v1/login/mfa": {
+            "post": {
+                "tags": [
+                    "用户模块"
+                ],
+                "summary": "两步验证：使用 mfaToken + 动态验证码换取访问令牌",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.LoginMFARequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.LoginMFAResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/menus": {
             "get": {
                 "security": [
@@ -868,6 +1362,1381 @@
                     }
                 }
             }
+        },
+        "/v1/message": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "获取消息列表（游标分页）",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "上一页最后一条消息ID",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页数量",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetMessagesResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "新增消息",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.MessageCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "删除消息",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.MessageDeleteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/pinCode/active": {
+            "post": {
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "激活卡密",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.PinCodeActivateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/pinCode/add": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "批量生成卡密",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "生成数量",
+                        "name": "num",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "有效期（秒）",
+                        "name": "duration",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/pinCode/list": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "获取卡密列表",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页数量",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetPinCodesResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/public/deductions": {
+            "get": {
+                "tags": [
+                    "公开接口"
+                ],
+                "summary": "公开：最近 N 天扣分记录（无需登录）",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "天数，默认 7，最多 30",
+                        "name": "days",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetPublicDeductionsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/attendance": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取晚自习查课记录",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页数量",
+                        "name": "pageSize",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "班级ID",
+                        "name": "classId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "日期 YYYY-MM-DD",
+                        "name": "date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "开始日期",
+                        "name": "startDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "结束日期",
+                        "name": "endDate",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetAttendancesResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "批量删除晚自习查课记录",
+                "parameters": [
+                    {
+                        "description": "记录ID列表",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.BatchDeleteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.BatchDeleteResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/attendance/batch": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "提交晚自习查课",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.AttendanceSubmitRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.AttendanceSubmitResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/attendance/classes": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取晚自习查课班级",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "查课日期 YYYY-MM-DD，默认今天",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetAttendanceClassesResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/attendance/export": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "导出查课记录报表",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "班级ID",
+                        "name": "classId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "学部ID",
+                        "name": "divisionId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "查课类型：evening/custom",
+                        "name": "mode",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "日期 YYYY-MM-DD",
+                        "name": "date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "开始日期",
+                        "name": "startDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "结束日期",
+                        "name": "endDate",
+                        "in": "query"
+                    }
+                ],
+                "responses": {}
+            }
+        },
+        "/v1/student/attendance/summary": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取晚自习查课汇总",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "日期 YYYY-MM-DD，默认今天",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetAttendanceSummaryResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/class": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "更新班级",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.ClassUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "创建班级",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.ClassCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "删除班级",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "班级ID",
+                        "name": "id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/class/admins": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "分配班级管理员",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.ClassAdminsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/classes": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取班级列表",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页数量",
+                        "name": "pageSize",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键字",
+                        "name": "keyword",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetClassesResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/classes/all": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取全部班级（用于下拉选择）",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetClassesResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/deduction": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "新增扣分记录",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.DeductionCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "删除扣分记录",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "扣分记录ID",
+                        "name": "id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/deduction/batch": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "批量扣分",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.DeductionBatchRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/deduction/export": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "导出扣分记录",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "班级ID",
+                        "name": "classId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "学生ID",
+                        "name": "studentId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键字",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "开始日期",
+                        "name": "startDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "结束日期",
+                        "name": "endDate",
+                        "in": "query"
+                    }
+                ],
+                "responses": {}
+            }
+        },
+        "/v1/student/deductions": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取扣分记录列表",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页数量",
+                        "name": "pageSize",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "班级ID",
+                        "name": "classId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "学生ID",
+                        "name": "studentId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键字",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "开始日期 YYYY-MM-DD",
+                        "name": "startDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "结束日期 YYYY-MM-DD",
+                        "name": "endDate",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetDeductionsResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "批量删除扣分记录",
+                "parameters": [
+                    {
+                        "description": "记录ID列表",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.BatchDeleteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.BatchDeleteResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/division": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "更新学部",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.DivisionUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "创建学部",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.DivisionCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "删除学部",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "学部ID",
+                        "name": "id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/division/classes": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "批量把班级划入学部",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.DivisionAssignClassesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/divisions": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取学部列表",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetDivisionsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/statistics": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取扣分统计",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "开始日期",
+                        "name": "startDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "结束日期",
+                        "name": "endDate",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetStatisticsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/student": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "更新学生",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.StudentUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "创建学生",
+                "parameters": [
+                    {
+                        "description": "参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.StudentCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "删除学生",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "学生ID",
+                        "name": "id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/student/export": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "导出学生列表",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "班级ID",
+                        "name": "classId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键字",
+                        "name": "keyword",
+                        "in": "query"
+                    }
+                ],
+                "responses": {}
+            }
+        },
+        "/v1/student/student/import": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "导入学生（Excel）",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "学生 Excel 文件",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "指定班级ID（不填则从 Excel 班级列解析）",
+                        "name": "classId",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "upsert / append",
+                        "name": "mode",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.StudentImportResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/student/student/import/template": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "下载学生导入模板",
+                "responses": {}
+            }
+        },
+        "/v1/student/students": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "获取学生列表",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页数量",
+                        "name": "pageSize",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "班级ID",
+                        "name": "classId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "姓名/学号关键字",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "性别",
+                        "name": "gender",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.GetStudentsResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "学生管理"
+                ],
+                "summary": "批量删除学生",
+                "parameters": [
+                    {
+                        "description": "学生ID列表",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.BatchDeleteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.BatchDeleteResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/tools/ip": {
+            "get": {
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "查询 IP 归属地",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "IPv4/IPv6地址",
+                        "name": "ip",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/tools/random-image": {
+            "get": {
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "获取随机图片",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/tools/system-info": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "系统工具"
+                ],
+                "summary": "获取系统信息",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nunu-layout-admin_api_v1.Response"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -878,6 +2747,12 @@
                 "username"
             ],
             "properties": {
+                "classIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "email": {
                     "type": "string",
                     "example": "1234@gmail.com"
@@ -918,6 +2793,21 @@
                 "username"
             ],
             "properties": {
+                "classIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "classNames": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        ""
+                    ]
+                },
                 "createdAt": {
                     "type": "string"
                 },
@@ -964,6 +2854,12 @@
                 "username"
             ],
             "properties": {
+                "classIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "email": {
                     "type": "string",
                     "example": "1234@gmail.com"
@@ -1045,6 +2941,103 @@
                 }
             }
         },
+        "nunu-layout-admin_api_v1.ApiKeyCreateRequest": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "expiresInDays": {
+                    "type": "integer",
+                    "example": 90
+                },
+                "name": {
+                    "type": "string",
+                    "example": "移动端脚本"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ApiKeyCreateResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.ApiKeyCreateResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ApiKeyCreateResponseData": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "lastUsedAt": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "prefix": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ApiKeyDataItem": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "lastUsedAt": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "prefix": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ApiKeyDeleteRequest": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
         "nunu-layout-admin_api_v1.ApiUpdateRequest": {
             "type": "object",
             "required": [
@@ -1073,6 +3066,718 @@
                 }
             }
         },
+        "nunu-layout-admin_api_v1.AttendanceClassItem": {
+            "type": "object",
+            "properties": {
+                "absentCount": {
+                    "type": "integer"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "divisionId": {
+                    "type": "integer"
+                },
+                "divisionName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "presentCount": {
+                    "type": "integer"
+                },
+                "recorded": {
+                    "type": "boolean"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "studentCount": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.AttendanceRecordItem": {
+            "type": "object",
+            "properties": {
+                "absentCount": {
+                    "type": "integer"
+                },
+                "classId": {
+                    "type": "integer"
+                },
+                "className": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "modeName": {
+                    "type": "string"
+                },
+                "operator": {
+                    "type": "string"
+                },
+                "operatorId": {
+                    "type": "integer"
+                },
+                "presentCount": {
+                    "type": "integer"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "studyDate": {
+                    "type": "string"
+                },
+                "totalCount": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.AttendanceSubmitItem": {
+            "type": "object",
+            "required": [
+                "classId"
+            ],
+            "properties": {
+                "classId": {
+                    "type": "integer"
+                },
+                "presentCount": {
+                    "type": "integer"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.AttendanceSubmitRequest": {
+            "type": "object",
+            "required": [
+                "items"
+            ],
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.AttendanceSubmitItem"
+                    }
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "modeName": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.AttendanceSubmitResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.AttendanceSubmitResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.AttendanceSubmitResponseData": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.AttendanceRecordItem"
+                    }
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "report": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.AttendanceSummaryData": {
+            "type": "object",
+            "properties": {
+                "classCount": {
+                    "type": "integer"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "lastRecordedAt": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "recent": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.AttendanceRecordItem"
+                    }
+                },
+                "studentCount": {
+                    "type": "integer"
+                },
+                "todayAbsent": {
+                    "type": "integer"
+                },
+                "todayPresent": {
+                    "type": "integer"
+                },
+                "todayRecorded": {
+                    "type": "integer"
+                },
+                "totalPresent": {
+                    "type": "integer"
+                },
+                "totalRecords": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.BatchDeleteRequest": {
+            "type": "object"
+        },
+        "nunu-layout-admin_api_v1.BatchDeleteResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.BatchDeleteResult"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.BatchDeleteResult": {
+            "type": "object",
+            "properties": {
+                "deleted": {
+                    "type": "integer"
+                },
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "failed": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.CaptchaData": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "expireIn": {
+                    "type": "integer"
+                },
+                "height": {
+                    "type": "integer"
+                },
+                "image": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "thumb": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "width": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.CaptchaPoint": {
+            "type": "object",
+            "properties": {
+                "x": {
+                    "type": "integer"
+                },
+                "y": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.CaptchaResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.CaptchaData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ChangePasswordRequest": {
+            "type": "object",
+            "required": [
+                "newPassword",
+                "oldPassword"
+            ],
+            "properties": {
+                "newPassword": {
+                    "type": "string",
+                    "minLength": 6
+                },
+                "oldPassword": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ClassAdminsRequest": {
+            "type": "object",
+            "required": [
+                "classId"
+            ],
+            "properties": {
+                "adminUserIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "classId": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ClassCreateRequest": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "G1-01"
+                },
+                "divisionId": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "高一(1)班"
+                },
+                "remark": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ClassDataItem": {
+            "type": "object",
+            "properties": {
+                "adminUserIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "adminUserNames": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "code": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "divisionId": {
+                    "type": "integer"
+                },
+                "divisionName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "studentCount": {
+                    "type": "integer"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ClassStatItem": {
+            "type": "object",
+            "properties": {
+                "classId": {
+                    "type": "integer"
+                },
+                "className": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "recordCount": {
+                    "type": "integer"
+                },
+                "studentCount": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ClassUpdateRequest": {
+            "type": "object",
+            "required": [
+                "id",
+                "name"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "divisionId": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "remark": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ClientCloseRequest": {
+            "type": "object",
+            "required": [
+                "requestId"
+            ],
+            "properties": {
+                "requestId": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ClientNewRequest": {
+            "type": "object",
+            "required": [
+                "appInfo"
+            ],
+            "properties": {
+                "appInfo": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ClientNewResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.ClientNewResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.ClientNewResponseData": {
+            "type": "object",
+            "properties": {
+                "requestId": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.DeductionBatchItem": {
+            "type": "object",
+            "required": [
+                "points",
+                "reason",
+                "studentId"
+            ],
+            "properties": {
+                "points": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "studentId": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.DeductionBatchRequest": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.DeductionBatchItem"
+                    }
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "studentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.DeductionCreateRequest": {
+            "type": "object",
+            "required": [
+                "points",
+                "reason",
+                "studentId"
+            ],
+            "properties": {
+                "points": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "studentId": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.DeductionDataItem": {
+            "type": "object",
+            "properties": {
+                "classId": {
+                    "type": "integer"
+                },
+                "className": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "operator": {
+                    "type": "string"
+                },
+                "operatorId": {
+                    "type": "integer"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "studentId": {
+                    "type": "integer"
+                },
+                "studentName": {
+                    "type": "string"
+                },
+                "studentNo": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.DivisionAssignClassesRequest": {
+            "type": "object",
+            "required": [
+                "classIds"
+            ],
+            "properties": {
+                "classIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "divisionId": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.DivisionCreateRequest": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "GZ"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "高中部"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "sort": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.DivisionDataItem": {
+            "type": "object",
+            "properties": {
+                "classCount": {
+                    "type": "integer"
+                },
+                "classIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "classNames": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "code": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "sort": {
+                    "type": "integer"
+                },
+                "studentCount": {
+                    "type": "integer"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.DivisionUpdateRequest": {
+            "type": "object",
+            "required": [
+                "id",
+                "name"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "sort": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GenerateWeeklyReportRequest": {
+            "type": "object",
+            "properties": {
+                "weekStart": {
+                    "type": "string",
+                    "example": "2026-10-26"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GenerateWeeklyReportResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.WeeklyReportData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
         "nunu-layout-admin_api_v1.GetAdminUserResponse": {
             "type": "object",
             "properties": {
@@ -1090,6 +3795,21 @@
         "nunu-layout-admin_api_v1.GetAdminUserResponseData": {
             "type": "object",
             "properties": {
+                "classIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "classNames": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        ""
+                    ]
+                },
                 "createdAt": {
                     "type": "string"
                 },
@@ -1158,6 +3878,31 @@
                 }
             }
         },
+        "nunu-layout-admin_api_v1.GetApiKeysResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.GetApiKeysResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetApiKeysResponseData": {
+            "type": "object",
+            "properties": {
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.ApiKeyDataItem"
+                    }
+                }
+            }
+        },
         "nunu-layout-admin_api_v1.GetApisResponse": {
             "type": "object",
             "properties": {
@@ -1192,6 +3937,166 @@
                 }
             }
         },
+        "nunu-layout-admin_api_v1.GetAttendanceClassesResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.GetAttendanceClassesResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetAttendanceClassesResponseData": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.AttendanceClassItem"
+                    }
+                },
+                "mode": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetAttendanceSummaryResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.AttendanceSummaryData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetAttendancesResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.GetAttendancesResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetAttendancesResponseData": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.AttendanceRecordItem"
+                    }
+                },
+                "report": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetClassesResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.GetClassesResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetClassesResponseData": {
+            "type": "object",
+            "properties": {
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.ClassDataItem"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetDeductionsResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.GetDeductionsResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetDeductionsResponseData": {
+            "type": "object",
+            "properties": {
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.DeductionDataItem"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetDivisionsResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.GetDivisionsResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetDivisionsResponseData": {
+            "type": "object",
+            "properties": {
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.DivisionDataItem"
+                    }
+                }
+            }
+        },
         "nunu-layout-admin_api_v1.GetMenuResponse": {
             "type": "object",
             "properties": {
@@ -1214,6 +4119,76 @@
                     "items": {
                         "$ref": "#/definitions/nunu-layout-admin_api_v1.MenuDataItem"
                     }
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetMessagesResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.GetMessagesResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetMessagesResponseData": {
+            "type": "object",
+            "properties": {
+                "hasNext": {
+                    "type": "boolean"
+                },
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.MessageDataItem"
+                    }
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetPinCodesResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.GetPinCodesResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetPinCodesResponseData": {
+            "type": "object",
+            "properties": {
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.PinCodeDataItem"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetPublicDeductionsResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.PublicDeductionData"
+                },
+                "message": {
+                    "type": "string"
                 }
             }
         },
@@ -1256,6 +4231,62 @@
                 }
             }
         },
+        "nunu-layout-admin_api_v1.GetSecuritySettingsResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.SecuritySettingsData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetStatisticsResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.StatisticsData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetStudentsResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.GetStudentsResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetStudentsResponseData": {
+            "type": "object",
+            "properties": {
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.StudentDataItem"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "nunu-layout-admin_api_v1.GetUserPermissionsData": {
             "type": "object",
             "properties": {
@@ -1267,22 +4298,87 @@
                 }
             }
         },
-        "nunu-layout-admin_api_v1.LoginRequest": {
+        "nunu-layout-admin_api_v1.GetWeeklyReportResponse": {
             "type": "object",
-            "required": [
-                "password",
-                "username"
-            ],
             "properties": {
-                "password": {
-                    "type": "string",
-                    "example": "123456"
+                "code": {
+                    "type": "integer"
                 },
-                "username": {
-                    "type": "string",
-                    "example": "1234@gmail.com"
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.WeeklyReportData"
+                },
+                "message": {
+                    "type": "string"
                 }
             }
+        },
+        "nunu-layout-admin_api_v1.GetWeeklyReportsResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.GetWeeklyReportsResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.GetWeeklyReportsResponseData": {
+            "type": "object",
+            "properties": {
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.WeeklyReportData"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.LoginMFARequest": {
+            "type": "object",
+            "required": [
+                "code",
+                "mfaToken"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "mfaToken": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.LoginMFAResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.LoginMFAResponseData"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.LoginMFAResponseData": {
+            "type": "object",
+            "properties": {
+                "accessToken": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.LoginRequest": {
+            "type": "object"
         },
         "nunu-layout-admin_api_v1.LoginResponse": {
             "type": "object",
@@ -1302,6 +4398,63 @@
             "type": "object",
             "properties": {
                 "accessToken": {
+                    "type": "string"
+                },
+                "mfaRequired": {
+                    "description": "MFARequired 为 true 时表示需要两步验证，前端需使用 mfaToken + 动态验证码调用 /v1/login/mfa",
+                    "type": "boolean"
+                },
+                "mfaToken": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.MFADisableRequest": {
+            "type": "object",
+            "required": [
+                "password"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.MFAEnableRequest": {
+            "type": "object",
+            "required": [
+                "code"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.MFASetupData": {
+            "type": "object",
+            "properties": {
+                "otpauthUrl": {
+                    "type": "string"
+                },
+                "secret": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.MFASetupResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.MFASetupData"
+                },
+                "message": {
                     "type": "string"
                 }
             }
@@ -1480,6 +4633,131 @@
                 }
             }
         },
+        "nunu-layout-admin_api_v1.MessageCreateRequest": {
+            "type": "object",
+            "required": [
+                "text"
+            ],
+            "properties": {
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.MessageDataItem": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "text": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.MessageDeleteRequest": {
+            "type": "object",
+            "required": [
+                "ids"
+            ],
+            "properties": {
+                "ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.PinCodeActivateRequest": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.PinCodeDataItem": {
+            "type": "object",
+            "properties": {
+                "activatedAt": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "duration": {
+                    "type": "integer"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isActive": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.PublicDeductionData": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "integer"
+                },
+                "endDate": {
+                    "type": "string"
+                },
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.PublicDeductionItem"
+                    }
+                },
+                "startDate": {
+                    "type": "string"
+                },
+                "totalPoints": {
+                    "type": "integer"
+                },
+                "totalRecords": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.PublicDeductionItem": {
+            "type": "object",
+            "properties": {
+                "className": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "studentName": {
+                    "type": "string"
+                }
+            }
+        },
         "nunu-layout-admin_api_v1.Response": {
             "type": "object",
             "properties": {
@@ -1551,6 +4829,200 @@
                 }
             }
         },
+        "nunu-layout-admin_api_v1.SecuritySettingsData": {
+            "type": "object",
+            "properties": {
+                "backupEmail": {
+                    "type": "string"
+                },
+                "hasSecurityAnswer": {
+                    "type": "boolean"
+                },
+                "mfaEnabled": {
+                    "type": "boolean"
+                },
+                "securityPhone": {
+                    "type": "string"
+                },
+                "securityQuestion": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.StatisticsData": {
+            "type": "object",
+            "properties": {
+                "classStats": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.ClassStatItem"
+                    }
+                },
+                "topStudents": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.TopStudentItem"
+                    }
+                },
+                "totalPoints": {
+                    "type": "integer"
+                },
+                "totalRecords": {
+                    "type": "integer"
+                },
+                "totalStudents": {
+                    "type": "integer"
+                },
+                "trend": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.TrendItem"
+                    }
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.StudentCreateRequest": {
+            "type": "object",
+            "required": [
+                "classId",
+                "name"
+            ],
+            "properties": {
+                "classId": {
+                    "type": "integer"
+                },
+                "gender": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "studentNo": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.StudentDataItem": {
+            "type": "object",
+            "properties": {
+                "classId": {
+                    "type": "integer"
+                },
+                "className": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "gender": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "studentNo": {
+                    "type": "string"
+                },
+                "totalDeduction": {
+                    "type": "integer"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.StudentImportResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.StudentImportResult"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.StudentImportResult": {
+            "type": "object",
+            "properties": {
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "inserted": {
+                    "type": "integer"
+                },
+                "skipped": {
+                    "type": "integer"
+                },
+                "updated": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.StudentUpdateRequest": {
+            "type": "object",
+            "required": [
+                "id",
+                "name"
+            ],
+            "properties": {
+                "classId": {
+                    "type": "integer"
+                },
+                "gender": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "studentNo": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.TopStudentItem": {
+            "type": "object",
+            "properties": {
+                "className": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "studentNo": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.TrendItem": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "integer"
+                }
+            }
+        },
         "nunu-layout-admin_api_v1.UpdateRolePermissionRequest": {
             "type": "object",
             "required": [
@@ -1570,6 +5042,138 @@
                 "role": {
                     "type": "string",
                     "example": "admin"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.UpdateSecurityRequest": {
+            "type": "object",
+            "required": [
+                "password"
+            ],
+            "properties": {
+                "backupEmail": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "securityAnswer": {
+                    "type": "string"
+                },
+                "securityPhone": {
+                    "type": "string"
+                },
+                "securityQuestion": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.WeeklyAttendanceSummary": {
+            "type": "object",
+            "properties": {
+                "absent": {
+                    "type": "integer"
+                },
+                "classes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.WeeklyClassAttendanceItem"
+                    }
+                },
+                "present": {
+                    "type": "integer"
+                },
+                "records": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.WeeklyClassAttendanceItem": {
+            "type": "object",
+            "properties": {
+                "absent": {
+                    "type": "integer"
+                },
+                "classId": {
+                    "type": "integer"
+                },
+                "className": {
+                    "type": "string"
+                },
+                "present": {
+                    "type": "integer"
+                },
+                "records": {
+                    "type": "integer"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.WeeklyDeductionSummary": {
+            "type": "object",
+            "properties": {
+                "classStats": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.ClassStatItem"
+                    }
+                },
+                "points": {
+                    "type": "integer"
+                },
+                "records": {
+                    "type": "integer"
+                },
+                "topStudents": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/nunu-layout-admin_api_v1.TopStudentItem"
+                    }
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.WeeklyReportData": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "periodEnd": {
+                    "type": "string"
+                },
+                "periodStart": {
+                    "type": "string"
+                },
+                "summary": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.WeeklyReportSummary"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "nunu-layout-admin_api_v1.WeeklyReportSummary": {
+            "type": "object",
+            "properties": {
+                "attendance": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.WeeklyAttendanceSummary"
+                },
+                "classCount": {
+                    "type": "integer"
+                },
+                "deductions": {
+                    "$ref": "#/definitions/nunu-layout-admin_api_v1.WeeklyDeductionSummary"
+                },
+                "studentCount": {
+                    "type": "integer"
                 }
             }
         }

@@ -1,5 +1,5 @@
 {
-  "name": "n-admin",
+  "name": "campusgo",
   "type": "module",
   "engines": {
     "node": ">=18.15.0"

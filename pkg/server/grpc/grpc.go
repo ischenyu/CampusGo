@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"google.golang.org/grpc"
 	"net"
-	"nunu-layout-admin/pkg/log"
+	"github.com/ischenyu/campus-go/pkg/log"
 	"time"
 )
 

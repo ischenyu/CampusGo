@@ -17,6 +17,13 @@ type AdminUser struct {
 	Password string `gorm:"type:varchar(255);not null;comment:'密码'"`
 	Email    string `gorm:"type:varchar(100);not null;comment:'电子邮件'"`
 	Phone    string `gorm:"type:varchar(20);not null;comment:'手机号'"`
+	// 安全设置
+	SecurityPhone    string `json:"securityPhone" gorm:"column:security_phone;type:varchar(30);comment:'密保手机'"`
+	BackupEmail      string `json:"backupEmail" gorm:"column:backup_email;type:varchar(120);comment:'备用邮箱'"`
+	SecurityQuestion string `json:"securityQuestion" gorm:"column:security_question;type:varchar(200);comment:'密保问题'"`
+	SecurityAnswer   string `json:"-" gorm:"column:security_answer;type:varchar(255);comment:'密保答案哈希'"`
+	MFAEnabled       bool   `json:"mfaEnabled" gorm:"column:mfa_enabled;default:false;comment:'是否开启两步验证'"`
+	MFASecret        string `json:"-" gorm:"column:mfa_secret;type:varchar(64);comment:'TOTP 密钥(Base32)'"`
 }
 
 func (m *AdminUser) TableName() string {

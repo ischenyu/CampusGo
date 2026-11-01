@@ -9,12 +9,14 @@ package wire
 import (
 	"github.com/google/wire"
 	"github.com/spf13/viper"
-	"nunu-layout-admin/internal/repository"
-	"nunu-layout-admin/internal/server"
-	"nunu-layout-admin/internal/task"
-	"nunu-layout-admin/pkg/app"
-	"nunu-layout-admin/pkg/log"
-	"nunu-layout-admin/pkg/sid"
+	"github.com/ischenyu/campus-go/internal/repository"
+	"github.com/ischenyu/campus-go/internal/server"
+	"github.com/ischenyu/campus-go/internal/service"
+	"github.com/ischenyu/campus-go/internal/task"
+	"github.com/ischenyu/campus-go/pkg/app"
+	"github.com/ischenyu/campus-go/pkg/jwt"
+	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/campus-go/pkg/sid"
 )
 
 // Injectors from wire.go:
@@ -25,10 +27,16 @@ func NewWire(viperViper *viper.Viper, logger *log.Logger) (*app.App, func(), err
 	repositoryRepository := repository.NewRepository(logger, db, syncedEnforcer)
 	transaction := repository.NewTransaction(repositoryRepository)
 	sidSid := sid.NewSid()
+	jwtJWT := jwt.NewJwt(viperViper)
+	classRepository := repository.NewClassRepository(repositoryRepository)
+	serviceService := service.NewService(transaction, logger, sidSid, jwtJWT, classRepository)
+	attendanceRepository := repository.NewAttendanceRepository(repositoryRepository)
+	deductionRepository := repository.NewDeductionRepository(repositoryRepository)
+	weeklyReportRepository := repository.NewWeeklyReportRepository(repositoryRepository)
+	weeklyReportService := service.NewWeeklyReportService(serviceService, weeklyReportRepository, attendanceRepository, deductionRepository, classRepository)
 	taskTask := task.NewTask(transaction, logger, sidSid)
-	userRepository := repository.NewUserRepository(repositoryRepository)
-	userTask := task.NewUserTask(taskTask, userRepository)
-	taskServer := server.NewTaskServer(logger, userTask)
+	weeklyReportTask := task.NewWeeklyReportTask(taskTask, weeklyReportService)
+	taskServer := server.NewTaskServer(logger, weeklyReportTask)
 	appApp := newApp(taskServer)
 	return appApp, func() {
 	}, nil
@@ -36,14 +44,17 @@ func NewWire(viperViper *viper.Viper, logger *log.Logger) (*app.App, func(), err
 
 // wire.go:
 
-var repositorySet = wire.NewSet(repository.NewDB, repository.NewRepository, repository.NewTransaction, repository.NewUserRepository, repository.NewCasbinEnforcer)
+var repositorySet = wire.NewSet(repository.NewDB, repository.NewRepository, repository.NewTransaction, repository.NewUserRepository, repository.NewCasbinEnforcer, repository.NewClassRepository, repository.NewAttendanceRepository, repository.NewDeductionRepository, repository.NewWeeklyReportRepository)
 
-var taskSet = wire.NewSet(task.NewTask, task.NewUserTask)
+var serviceSet = wire.NewSet(service.NewService, service.NewWeeklyReportService)
+
+var taskSet = wire.NewSet(task.NewTask, task.NewWeeklyReportTask)
 
 var serverSet = wire.NewSet(server.NewTaskServer)
 
 // build App
 func newApp(task2 *server.TaskServer,
+
 ) *app.App {
-	return app.NewApp(app.WithServer(task2), app.WithName("demo-task"))
+	return app.NewApp(app.WithServer(task2), app.WithName("campusgo-task"))
 }

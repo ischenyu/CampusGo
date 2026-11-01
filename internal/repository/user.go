@@ -2,7 +2,7 @@ package repository
 
 import (
 	"context"
-	"nunu-layout-admin/internal/model"
+	"github.com/ischenyu/campus-go/internal/model"
 )
 
 type UserRepository interface {

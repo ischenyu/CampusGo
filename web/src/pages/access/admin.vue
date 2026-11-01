@@ -3,6 +3,7 @@ import {Modal} from 'ant-design-vue'
 import {ColumnHeightOutlined, PlusOutlined, ReloadOutlined, SettingOutlined} from '@ant-design/icons-vue'
 import {createAdminUserApi, deleteAdminUserApi, getAdminUsersApi, updateAdminUserApi} from '~@/api/common/user'
 import {getRolesApi} from "~/api/common/admin.js";
+import {getAllClassesApi} from "~/api/student/class";
 
 
 const message = useMessage()
@@ -30,6 +31,10 @@ const columns = shallowRef([
   {
     title: '角色',
     dataIndex: 'roles',
+  },
+  {
+    title: '管理班级',
+    dataIndex: 'classIds',
   },
   {
     title: '创建时间',
@@ -61,6 +66,8 @@ const pagination = reactive({
 })
 const dataSource = shallowRef([])
 const roleMap = shallowRef({})
+const classMap = shallowRef({})
+const classOptions = computed(() => Object.entries(classMap.value).map(([value, label]) => ({ value: Number(value), label })))
 const formModelSearch = reactive({
   id: null,
   username: "",
@@ -68,6 +75,7 @@ const formModelSearch = reactive({
   email: "",
   phone: "",
   roles: [],
+  classIds: [],
 })
 const formModel = reactive({
   id: 0,
@@ -78,6 +86,7 @@ const formModel = reactive({
   email: "",
   phone: "",
   roles: [],
+  classIds: [],
 })
 const resetForm = () => {
   Object.assign(formModel, {
@@ -89,6 +98,7 @@ const resetForm = () => {
     email: "",
     phone: "",
     roles: [],
+    classIds: [],
   });
 };
 const rules = {
@@ -162,12 +172,19 @@ async function init() {
     return
   loading.value = true
   try {
-    const {data: rolesData} = await getRolesApi({
-      page: pagination.current,
-      pageSize: pagination.pageSize,
-    })
+    const [{data: rolesData}, {data: classData}] = await Promise.all([
+      getRolesApi({
+        page: 1,
+        pageSize: 200,
+      }),
+      getAllClassesApi(),
+    ])
     roleMap.value = rolesData.list.reduce((acc, cur) => {
       acc[cur.sid] = cur.name
+      return acc
+    }, {})
+    classMap.value = (classData.list ?? []).reduce((acc, cur) => {
+      acc[cur.id] = cur.name
       return acc
     }, {})
     const {data} = await getAdminUsersApi({
@@ -200,6 +217,7 @@ async function onReset() {
     email: "",
     phone: "",
     roles: [],
+    classIds: [],
   });
   await init()
 }
@@ -289,10 +307,12 @@ async function onSubmit() {
     if (formModel.id > 0) {
       res = await updateAdminUserApi({
         ...formModel,
+        classIds: formModel.classIds,
       })
     } else {
       res = await createAdminUserApi({
         ...formModel,
+        classIds: formModel.classIds,
       })
     }
 
@@ -415,6 +435,12 @@ async function onSubmit() {
               <a-tag v-for="item in scope.record.roles" :key="item">{{ roleMap[item] }}</a-tag>
             </div>
           </template>
+          <template v-if="scope?.column?.dataIndex === 'classIds'">
+            <div flex gap-2>
+              <a-tag v-for="item in scope.record.classIds" :key="item" color="blue">{{ classMap[item] || `#${item}` }}</a-tag>
+              <span v-if="!scope.record.classIds?.length" text-gray-400>全部</span>
+            </div>
+          </template>
           <template v-if="scope?.column?.dataIndex === 'action'">
             <div flex gap-2>
               <a @click="handleUpdate(scope?.record)">
@@ -478,6 +504,18 @@ async function onSubmit() {
 
 
           <a-col :span="24">
+            <a-form-item label="管理班级">
+              <a-select
+                  v-model:value="formModel.classIds"
+                  mode="multiple"
+                  style="width: 100%"
+                  placeholder="不选择则只能访问超管分配的功能"
+                  :options="classOptions"
+                  allow-clear
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
             <a-form-item label="分配角色" name="roles">
               <a-select
                   v-model:value="formModel.roles"
@@ -485,7 +523,7 @@ async function onSubmit() {
                   style="width: 100%"
                   placeholder="选择需要分配的角色"
               >
-                <a-select-option :value="index" v-for="(item,index) in roleMap">{{ item }}</a-select-option>
+                <a-select-option :value="key" v-for="(item, key) in roleMap" :key="key">{{ item }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>

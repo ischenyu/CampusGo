@@ -8,3 +8,6 @@ export function loginApi(params) {
     loading: true,
   })
 }
+export function getCaptchaApi() {
+  return useGet('/v1/captcha', null, { token: false })
+}

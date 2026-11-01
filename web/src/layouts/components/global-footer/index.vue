@@ -6,7 +6,6 @@ defineOptions({
 })
 defineProps({
   copyright: { type: String, required: false },
-  icp: { type: String, required: false },
 })
 const prefixCls = shallowRef('ant-pro-global-footer')
 </script>
@@ -17,7 +16,7 @@ const prefixCls = shallowRef('ant-pro-global-footer')
       <slot name="renderFooterLinks" />
     </div>
     <div v-if="copyright" :class="`${prefixCls}-copyright`">
-      <a v-if="icp" href="https://beian.miit.gov.cn/" target="_blank">{{ icp }}</a> <CopyrightCircleOutlined /> {{ copyright }}
+      <CopyrightCircleOutlined /> {{ copyright }}
     </div>
   </div>
 </template>

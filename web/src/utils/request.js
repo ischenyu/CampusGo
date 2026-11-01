@@ -19,6 +19,9 @@ async function requestHandler(config) {
     config.headers.set(STORAGE_AUTHORIZE_KEY, token.value)
   const { locale } = useI18nLocale()
   config.headers.set('Accept-Language', locale.value ?? 'zh-CN')
+  // FormData 上传时交给浏览器自动设置 multipart boundary
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData)
+    config.headers.delete('Content-Type')
   if (config.loading)
     axiosLoading.addLoading()
   return config

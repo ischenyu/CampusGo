@@ -1,6 +1,10 @@
 definitions:
   nunu-layout-admin_api_v1.AdminUserCreateRequest:
     properties:
+      classIds:
+        items:
+          type: integer
+        type: array
       email:
         example: 1234@gmail.com
         type: string
@@ -28,6 +32,16 @@ definitions:
     type: object
   nunu-layout-admin_api_v1.AdminUserDataItem:
     properties:
+      classIds:
+        items:
+          type: integer
+        type: array
+      classNames:
+        example:
+        - ""
+        items:
+          type: string
+        type: array
       createdAt:
         type: string
       email:
@@ -63,6 +77,10 @@ definitions:
     type: object
   nunu-layout-admin_api_v1.AdminUserUpdateRequest:
     properties:
+      classIds:
+        items:
+          type: integer
+        type: array
       email:
         example: 1234@gmail.com
         type: string
@@ -121,6 +139,70 @@ definitions:
       updatedAt:
         type: string
     type: object
+  nunu-layout-admin_api_v1.ApiKeyCreateRequest:
+    properties:
+      expiresInDays:
+        example: 90
+        type: integer
+      name:
+        example: 移动端脚本
+        type: string
+    required:
+    - name
+    type: object
+  nunu-layout-admin_api_v1.ApiKeyCreateResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.ApiKeyCreateResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.ApiKeyCreateResponseData:
+    properties:
+      createdAt:
+        type: string
+      expiresAt:
+        type: string
+      id:
+        type: integer
+      key:
+        type: string
+      lastUsedAt:
+        type: string
+      name:
+        type: string
+      prefix:
+        type: string
+      status:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.ApiKeyDataItem:
+    properties:
+      createdAt:
+        type: string
+      expiresAt:
+        type: string
+      id:
+        type: integer
+      lastUsedAt:
+        type: string
+      name:
+        type: string
+      prefix:
+        type: string
+      status:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.ApiKeyDeleteRequest:
+    properties:
+      id:
+        example: 1
+        type: integer
+    required:
+    - id
+    type: object
   nunu-layout-admin_api_v1.ApiUpdateRequest:
     properties:
       group:
@@ -141,6 +223,475 @@ definitions:
     required:
     - id
     type: object
+  nunu-layout-admin_api_v1.AttendanceClassItem:
+    properties:
+      absentCount:
+        type: integer
+      code:
+        type: string
+      divisionId:
+        type: integer
+      divisionName:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      presentCount:
+        type: integer
+      recorded:
+        type: boolean
+      remark:
+        type: string
+      status:
+        type: string
+      studentCount:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.AttendanceRecordItem:
+    properties:
+      absentCount:
+        type: integer
+      classId:
+        type: integer
+      className:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: integer
+      mode:
+        type: string
+      modeName:
+        type: string
+      operator:
+        type: string
+      operatorId:
+        type: integer
+      presentCount:
+        type: integer
+      remark:
+        type: string
+      status:
+        type: string
+      studyDate:
+        type: string
+      totalCount:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.AttendanceSubmitItem:
+    properties:
+      classId:
+        type: integer
+      presentCount:
+        type: integer
+      remark:
+        type: string
+      status:
+        type: string
+    required:
+    - classId
+    type: object
+  nunu-layout-admin_api_v1.AttendanceSubmitRequest:
+    properties:
+      date:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.AttendanceSubmitItem'
+        type: array
+      mode:
+        type: string
+      modeName:
+        type: string
+    required:
+    - items
+    type: object
+  nunu-layout-admin_api_v1.AttendanceSubmitResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.AttendanceSubmitResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.AttendanceSubmitResponseData:
+    properties:
+      date:
+        type: string
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.AttendanceRecordItem'
+        type: array
+      mode:
+        type: string
+      report:
+        type: string
+      total:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.AttendanceSummaryData:
+    properties:
+      classCount:
+        type: integer
+      date:
+        type: string
+      lastRecordedAt:
+        type: string
+      mode:
+        type: string
+      recent:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.AttendanceRecordItem'
+        type: array
+      studentCount:
+        type: integer
+      todayAbsent:
+        type: integer
+      todayPresent:
+        type: integer
+      todayRecorded:
+        type: integer
+      totalPresent:
+        type: integer
+      totalRecords:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.BatchDeleteRequest:
+    type: object
+  nunu-layout-admin_api_v1.BatchDeleteResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.BatchDeleteResult'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.BatchDeleteResult:
+    properties:
+      deleted:
+        type: integer
+      errors:
+        items:
+          type: string
+        type: array
+      failed:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.CaptchaData:
+    properties:
+      enabled:
+        type: boolean
+      expireIn:
+        type: integer
+      height:
+        type: integer
+      image:
+        type: string
+      key:
+        type: string
+      thumb:
+        type: string
+      total:
+        type: integer
+      width:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.CaptchaPoint:
+    properties:
+      x:
+        type: integer
+      "y":
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.CaptchaResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.CaptchaData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.ChangePasswordRequest:
+    properties:
+      newPassword:
+        minLength: 6
+        type: string
+      oldPassword:
+        type: string
+    required:
+    - newPassword
+    - oldPassword
+    type: object
+  nunu-layout-admin_api_v1.ClassAdminsRequest:
+    properties:
+      adminUserIds:
+        items:
+          type: integer
+        type: array
+      classId:
+        type: integer
+    required:
+    - classId
+    type: object
+  nunu-layout-admin_api_v1.ClassCreateRequest:
+    properties:
+      code:
+        example: G1-01
+        type: string
+      divisionId:
+        type: integer
+      name:
+        example: 高一(1)班
+        type: string
+      remark:
+        type: string
+    required:
+    - name
+    type: object
+  nunu-layout-admin_api_v1.ClassDataItem:
+    properties:
+      adminUserIds:
+        items:
+          type: integer
+        type: array
+      adminUserNames:
+        items:
+          type: string
+        type: array
+      code:
+        type: string
+      createdAt:
+        type: string
+      divisionId:
+        type: integer
+      divisionName:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      remark:
+        type: string
+      studentCount:
+        type: integer
+      updatedAt:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.ClassStatItem:
+    properties:
+      classId:
+        type: integer
+      className:
+        type: string
+      points:
+        type: integer
+      recordCount:
+        type: integer
+      studentCount:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.ClassUpdateRequest:
+    properties:
+      code:
+        type: string
+      divisionId:
+        type: integer
+      id:
+        type: integer
+      name:
+        type: string
+      remark:
+        type: string
+    required:
+    - id
+    - name
+    type: object
+  nunu-layout-admin_api_v1.ClientCloseRequest:
+    properties:
+      requestId:
+        type: string
+    required:
+    - requestId
+    type: object
+  nunu-layout-admin_api_v1.ClientNewRequest:
+    properties:
+      appInfo:
+        type: string
+    required:
+    - appInfo
+    type: object
+  nunu-layout-admin_api_v1.ClientNewResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.ClientNewResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.ClientNewResponseData:
+    properties:
+      requestId:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.DeductionBatchItem:
+    properties:
+      points:
+        minimum: 1
+        type: integer
+      reason:
+        type: string
+      studentId:
+        type: integer
+    required:
+    - points
+    - reason
+    - studentId
+    type: object
+  nunu-layout-admin_api_v1.DeductionBatchRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.DeductionBatchItem'
+        type: array
+      points:
+        type: integer
+      reason:
+        type: string
+      studentIds:
+        items:
+          type: integer
+        type: array
+    type: object
+  nunu-layout-admin_api_v1.DeductionCreateRequest:
+    properties:
+      points:
+        minimum: 1
+        type: integer
+      reason:
+        type: string
+      studentId:
+        type: integer
+    required:
+    - points
+    - reason
+    - studentId
+    type: object
+  nunu-layout-admin_api_v1.DeductionDataItem:
+    properties:
+      classId:
+        type: integer
+      className:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: integer
+      operator:
+        type: string
+      operatorId:
+        type: integer
+      points:
+        type: integer
+      reason:
+        type: string
+      studentId:
+        type: integer
+      studentName:
+        type: string
+      studentNo:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.DivisionAssignClassesRequest:
+    properties:
+      classIds:
+        items:
+          type: integer
+        type: array
+      divisionId:
+        type: integer
+    required:
+    - classIds
+    type: object
+  nunu-layout-admin_api_v1.DivisionCreateRequest:
+    properties:
+      code:
+        example: GZ
+        type: string
+      name:
+        example: 高中部
+        type: string
+      remark:
+        type: string
+      sort:
+        type: integer
+    required:
+    - name
+    type: object
+  nunu-layout-admin_api_v1.DivisionDataItem:
+    properties:
+      classCount:
+        type: integer
+      classIds:
+        items:
+          type: integer
+        type: array
+      classNames:
+        items:
+          type: string
+        type: array
+      code:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      remark:
+        type: string
+      sort:
+        type: integer
+      studentCount:
+        type: integer
+      updatedAt:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.DivisionUpdateRequest:
+    properties:
+      code:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      remark:
+        type: string
+      sort:
+        type: integer
+    required:
+    - id
+    - name
+    type: object
+  nunu-layout-admin_api_v1.GenerateWeeklyReportRequest:
+    properties:
+      weekStart:
+        example: "2026-10-26"
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GenerateWeeklyReportResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.WeeklyReportData'
+      message:
+        type: string
+    type: object
   nunu-layout-admin_api_v1.GetAdminUserResponse:
     properties:
       code:
@@ -152,6 +703,16 @@ definitions:
     type: object
   nunu-layout-admin_api_v1.GetAdminUserResponseData:
     properties:
+      classIds:
+        items:
+          type: integer
+        type: array
+      classNames:
+        example:
+        - ""
+        items:
+          type: string
+        type: array
       createdAt:
         type: string
       email:
@@ -198,6 +759,22 @@ definitions:
       total:
         type: integer
     type: object
+  nunu-layout-admin_api_v1.GetApiKeysResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.GetApiKeysResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetApiKeysResponseData:
+    properties:
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ApiKeyDataItem'
+        type: array
+    type: object
   nunu-layout-admin_api_v1.GetApisResponse:
     properties:
       code:
@@ -220,6 +797,109 @@ definitions:
       total:
         type: integer
     type: object
+  nunu-layout-admin_api_v1.GetAttendanceClassesResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.GetAttendanceClassesResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetAttendanceClassesResponseData:
+    properties:
+      date:
+        type: string
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.AttendanceClassItem'
+        type: array
+      mode:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetAttendanceSummaryResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.AttendanceSummaryData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetAttendancesResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.GetAttendancesResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetAttendancesResponseData:
+    properties:
+      date:
+        type: string
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.AttendanceRecordItem'
+        type: array
+      report:
+        type: string
+      total:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.GetClassesResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.GetClassesResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetClassesResponseData:
+    properties:
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ClassDataItem'
+        type: array
+      total:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.GetDeductionsResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.GetDeductionsResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetDeductionsResponseData:
+    properties:
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.DeductionDataItem'
+        type: array
+      total:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.GetDivisionsResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.GetDivisionsResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetDivisionsResponseData:
+    properties:
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.DivisionDataItem'
+        type: array
+    type: object
   nunu-layout-admin_api_v1.GetMenuResponse:
     properties:
       code:
@@ -235,6 +915,51 @@ definitions:
         items:
           $ref: '#/definitions/nunu-layout-admin_api_v1.MenuDataItem'
         type: array
+    type: object
+  nunu-layout-admin_api_v1.GetMessagesResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.GetMessagesResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetMessagesResponseData:
+    properties:
+      hasNext:
+        type: boolean
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.MessageDataItem'
+        type: array
+    type: object
+  nunu-layout-admin_api_v1.GetPinCodesResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.GetPinCodesResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetPinCodesResponseData:
+    properties:
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.PinCodeDataItem'
+        type: array
+      total:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.GetPublicDeductionsResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.PublicDeductionData'
+      message:
+        type: string
     type: object
   nunu-layout-admin_api_v1.GetRolePermissionsData:
     properties:
@@ -261,6 +986,42 @@ definitions:
       total:
         type: integer
     type: object
+  nunu-layout-admin_api_v1.GetSecuritySettingsResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.SecuritySettingsData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetStatisticsResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.StatisticsData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetStudentsResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.GetStudentsResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetStudentsResponseData:
+    properties:
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.StudentDataItem'
+        type: array
+      total:
+        type: integer
+    type: object
   nunu-layout-admin_api_v1.GetUserPermissionsData:
     properties:
       list:
@@ -268,17 +1029,58 @@ definitions:
           type: string
         type: array
     type: object
-  nunu-layout-admin_api_v1.LoginRequest:
+  nunu-layout-admin_api_v1.GetWeeklyReportResponse:
     properties:
-      password:
-        example: "123456"
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.WeeklyReportData'
+      message:
         type: string
-      username:
-        example: 1234@gmail.com
+    type: object
+  nunu-layout-admin_api_v1.GetWeeklyReportsResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.GetWeeklyReportsResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.GetWeeklyReportsResponseData:
+    properties:
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.WeeklyReportData'
+        type: array
+      total:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.LoginMFARequest:
+    properties:
+      code:
+        type: string
+      mfaToken:
         type: string
     required:
-    - password
-    - username
+    - code
+    - mfaToken
+    type: object
+  nunu-layout-admin_api_v1.LoginMFAResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.LoginMFAResponseData'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.LoginMFAResponseData:
+    properties:
+      accessToken:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.LoginRequest:
     type: object
   nunu-layout-admin_api_v1.LoginResponse:
     properties:
@@ -292,6 +1094,43 @@ definitions:
   nunu-layout-admin_api_v1.LoginResponseData:
     properties:
       accessToken:
+        type: string
+      mfaRequired:
+        description: MFARequired 为 true 时表示需要两步验证，前端需使用 mfaToken + 动态验证码调用 /v1/login/mfa
+        type: boolean
+      mfaToken:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.MFADisableRequest:
+    properties:
+      code:
+        type: string
+      password:
+        type: string
+    required:
+    - password
+    type: object
+  nunu-layout-admin_api_v1.MFAEnableRequest:
+    properties:
+      code:
+        type: string
+    required:
+    - code
+    type: object
+  nunu-layout-admin_api_v1.MFASetupData:
+    properties:
+      otpauthUrl:
+        type: string
+      secret:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.MFASetupResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.MFASetupData'
+      message:
         type: string
     type: object
   nunu-layout-admin_api_v1.MenuCreateRequest:
@@ -422,6 +1261,87 @@ definitions:
         description: 排序权重
         type: integer
     type: object
+  nunu-layout-admin_api_v1.MessageCreateRequest:
+    properties:
+      text:
+        type: string
+    required:
+    - text
+    type: object
+  nunu-layout-admin_api_v1.MessageDataItem:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: integer
+      text:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.MessageDeleteRequest:
+    properties:
+      ids:
+        items:
+          type: integer
+        type: array
+    required:
+    - ids
+    type: object
+  nunu-layout-admin_api_v1.PinCodeActivateRequest:
+    properties:
+      id:
+        type: string
+    required:
+    - id
+    type: object
+  nunu-layout-admin_api_v1.PinCodeDataItem:
+    properties:
+      activatedAt:
+        type: string
+      createdAt:
+        type: string
+      duration:
+        type: integer
+      expiresAt:
+        type: string
+      id:
+        type: string
+      isActive:
+        type: boolean
+    type: object
+  nunu-layout-admin_api_v1.PublicDeductionData:
+    properties:
+      days:
+        type: integer
+      endDate:
+        type: string
+      list:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.PublicDeductionItem'
+        type: array
+      startDate:
+        type: string
+      totalPoints:
+        type: integer
+      totalRecords:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.PublicDeductionItem:
+    properties:
+      className:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: integer
+      points:
+        type: integer
+      reason:
+        type: string
+      studentName:
+        type: string
+    type: object
   nunu-layout-admin_api_v1.Response:
     properties:
       code:
@@ -471,6 +1391,133 @@ definitions:
     - name
     - sid
     type: object
+  nunu-layout-admin_api_v1.SecuritySettingsData:
+    properties:
+      backupEmail:
+        type: string
+      hasSecurityAnswer:
+        type: boolean
+      mfaEnabled:
+        type: boolean
+      securityPhone:
+        type: string
+      securityQuestion:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.StatisticsData:
+    properties:
+      classStats:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ClassStatItem'
+        type: array
+      topStudents:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.TopStudentItem'
+        type: array
+      totalPoints:
+        type: integer
+      totalRecords:
+        type: integer
+      totalStudents:
+        type: integer
+      trend:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.TrendItem'
+        type: array
+    type: object
+  nunu-layout-admin_api_v1.StudentCreateRequest:
+    properties:
+      classId:
+        type: integer
+      gender:
+        type: string
+      name:
+        type: string
+      studentNo:
+        type: string
+    required:
+    - classId
+    - name
+    type: object
+  nunu-layout-admin_api_v1.StudentDataItem:
+    properties:
+      classId:
+        type: integer
+      className:
+        type: string
+      createdAt:
+        type: string
+      gender:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      studentNo:
+        type: string
+      totalDeduction:
+        type: integer
+      updatedAt:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.StudentImportResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.StudentImportResult'
+      message:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.StudentImportResult:
+    properties:
+      errors:
+        items:
+          type: string
+        type: array
+      inserted:
+        type: integer
+      skipped:
+        type: integer
+      updated:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.StudentUpdateRequest:
+    properties:
+      classId:
+        type: integer
+      gender:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      studentNo:
+        type: string
+    required:
+    - id
+    - name
+    type: object
+  nunu-layout-admin_api_v1.TopStudentItem:
+    properties:
+      className:
+        type: string
+      name:
+        type: string
+      points:
+        type: integer
+      studentNo:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.TrendItem:
+    properties:
+      count:
+        type: integer
+      date:
+        type: string
+      points:
+        type: integer
+    type: object
   nunu-layout-admin_api_v1.UpdateRolePermissionRequest:
     properties:
       list:
@@ -486,20 +1533,116 @@ definitions:
     - list
     - role
     type: object
+  nunu-layout-admin_api_v1.UpdateSecurityRequest:
+    properties:
+      backupEmail:
+        type: string
+      password:
+        type: string
+      securityAnswer:
+        type: string
+      securityPhone:
+        type: string
+      securityQuestion:
+        type: string
+    required:
+    - password
+    type: object
+  nunu-layout-admin_api_v1.WeeklyAttendanceSummary:
+    properties:
+      absent:
+        type: integer
+      classes:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.WeeklyClassAttendanceItem'
+        type: array
+      present:
+        type: integer
+      records:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.WeeklyClassAttendanceItem:
+    properties:
+      absent:
+        type: integer
+      classId:
+        type: integer
+      className:
+        type: string
+      present:
+        type: integer
+      records:
+        type: integer
+    type: object
+  nunu-layout-admin_api_v1.WeeklyDeductionSummary:
+    properties:
+      classStats:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ClassStatItem'
+        type: array
+      points:
+        type: integer
+      records:
+        type: integer
+      topStudents:
+        items:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.TopStudentItem'
+        type: array
+    type: object
+  nunu-layout-admin_api_v1.WeeklyReportData:
+    properties:
+      content:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: integer
+      periodEnd:
+        type: string
+      periodStart:
+        type: string
+      summary:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.WeeklyReportSummary'
+      title:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  nunu-layout-admin_api_v1.WeeklyReportSummary:
+    properties:
+      attendance:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.WeeklyAttendanceSummary'
+      classCount:
+        type: integer
+      deductions:
+        $ref: '#/definitions/nunu-layout-admin_api_v1.WeeklyDeductionSummary'
+      studentCount:
+        type: integer
+    type: object
 host: localhost:8000
 info:
   contact:
     email: support@swagger.io
     name: API Support
     url: http://www.swagger.io/support
-  description: This is a sample server celler server.
+  description: CampusGo 校园管理后台 API
   license:
     name: Apache 2.0
     url: http://www.apache.org/licenses/LICENSE-2.0.html
   termsOfService: http://swagger.io/terms/
-  title: Nunu Example API
+  title: CampusGo API
   version: 1.0.0
 paths:
+  /healthCheck:
+    get:
+      responses:
+        "200":
+          description: ok
+          schema:
+            type: string
+      summary: 健康检查
+      tags:
+      - 系统工具
   /v1/admin/api:
     delete:
       consumes:
@@ -569,6 +1712,55 @@ paths:
       summary: 更新API
       tags:
       - API模块
+  /v1/admin/api-key:
+    delete:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ApiKeyDeleteRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 删除我的 API 密钥
+      tags:
+      - 用户模块
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ApiKeyCreateRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.ApiKeyCreateResponse'
+      security:
+      - Bearer: []
+      summary: 创建我的 API 密钥
+      tags:
+      - 用户模块
+  /v1/admin/api-keys:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetApiKeysResponse'
+      security:
+      - Bearer: []
+      summary: 获取我的 API 密钥列表
+      tags:
+      - 用户模块
   /v1/admin/apis:
     get:
       consumes:
@@ -699,6 +1891,75 @@ paths:
       summary: 获取管理员菜单
       tags:
       - 菜单模块
+  /v1/admin/mfa/disable:
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.MFADisableRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 关闭两步验证
+      tags:
+      - 用户模块
+  /v1/admin/mfa/enable:
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.MFAEnableRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 开启两步验证
+      tags:
+      - 用户模块
+  /v1/admin/mfa/setup:
+    post:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.MFASetupResponse'
+      security:
+      - Bearer: []
+      summary: 生成两步验证密钥
+      tags:
+      - 用户模块
+  /v1/admin/password:
+    put:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ChangePasswordRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 修改当前用户密码
+      tags:
+      - 用户模块
   /v1/admin/role:
     delete:
       consumes:
@@ -850,6 +2111,36 @@ paths:
       summary: 获取角色列表
       tags:
       - 角色模块
+  /v1/admin/security:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetSecuritySettingsResponse'
+      security:
+      - Bearer: []
+      summary: 获取账号安全设置
+      tags:
+      - 用户模块
+    put:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.UpdateSecurityRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 更新密保手机/备用邮箱/密保问题
+      tags:
+      - 用户模块
   /v1/admin/user:
     delete:
       consumes:
@@ -995,6 +2286,127 @@ paths:
       summary: 获取管理员用户列表
       tags:
       - 用户模块
+  /v1/admin/weekly-report:
+    delete:
+      parameters:
+      - description: 周报ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 删除学生周报
+      tags:
+      - 学生管理
+    get:
+      parameters:
+      - description: 周报ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetWeeklyReportResponse'
+      security:
+      - Bearer: []
+      summary: 获取学生周报详情
+      tags:
+      - 学生管理
+  /v1/admin/weekly-report/generate:
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.GenerateWeeklyReportRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GenerateWeeklyReportResponse'
+      security:
+      - Bearer: []
+      summary: 立即生成学生周报（默认上周）
+      tags:
+      - 学生管理
+  /v1/admin/weekly-reports:
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetWeeklyReportsResponse'
+      security:
+      - Bearer: []
+      summary: 获取学生周报列表
+      tags:
+      - 学生管理
+  /v1/captcha:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.CaptchaResponse'
+      summary: 获取行为验证码
+      tags:
+      - 用户模块
+  /v1/client/close:
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ClientCloseRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      summary: 关闭客户端启动记录
+      tags:
+      - 系统工具
+  /v1/client/new:
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ClientNewRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.ClientNewResponse'
+      security:
+      - Bearer: []
+      summary: 新建客户端启动记录
+      tags:
+      - 系统工具
   /v1/login:
     post:
       consumes:
@@ -1016,6 +2428,23 @@ paths:
       summary: 账号登录
       tags:
       - 用户模块
+  /v1/login/mfa:
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.LoginMFARequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.LoginMFAResponse'
+      summary: 两步验证：使用 mfaToken + 动态验证码换取访问令牌
+      tags:
+      - 用户模块
   /v1/menus:
     get:
       consumes:
@@ -1033,6 +2462,840 @@ paths:
       summary: 获取用户菜单
       tags:
       - 菜单模块
+  /v1/message:
+    delete:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.MessageDeleteRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 删除消息
+      tags:
+      - 系统工具
+    get:
+      parameters:
+      - description: 上一页最后一条消息ID
+        in: query
+        name: cursor
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetMessagesResponse'
+      security:
+      - Bearer: []
+      summary: 获取消息列表（游标分页）
+      tags:
+      - 系统工具
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.MessageCreateRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 新增消息
+      tags:
+      - 系统工具
+  /v1/pinCode/active:
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.PinCodeActivateRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      summary: 激活卡密
+      tags:
+      - 系统工具
+  /v1/pinCode/add:
+    post:
+      parameters:
+      - description: 生成数量
+        in: query
+        name: num
+        type: integer
+      - description: 有效期（秒）
+        in: query
+        name: duration
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 批量生成卡密
+      tags:
+      - 系统工具
+  /v1/pinCode/list:
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetPinCodesResponse'
+      security:
+      - Bearer: []
+      summary: 获取卡密列表
+      tags:
+      - 系统工具
+  /v1/public/deductions:
+    get:
+      parameters:
+      - description: 天数，默认 7，最多 30
+        in: query
+        name: days
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetPublicDeductionsResponse'
+      summary: 公开：最近 N 天扣分记录（无需登录）
+      tags:
+      - 公开接口
+  /v1/student/attendance:
+    delete:
+      parameters:
+      - description: 记录ID列表
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.BatchDeleteRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.BatchDeleteResponse'
+      security:
+      - Bearer: []
+      summary: 批量删除晚自习查课记录
+      tags:
+      - 学生管理
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      - description: 班级ID
+        in: query
+        name: classId
+        type: integer
+      - description: 日期 YYYY-MM-DD
+        in: query
+        name: date
+        type: string
+      - description: 开始日期
+        in: query
+        name: startDate
+        type: string
+      - description: 结束日期
+        in: query
+        name: endDate
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetAttendancesResponse'
+      security:
+      - Bearer: []
+      summary: 获取晚自习查课记录
+      tags:
+      - 学生管理
+  /v1/student/attendance/batch:
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.AttendanceSubmitRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.AttendanceSubmitResponse'
+      security:
+      - Bearer: []
+      summary: 提交晚自习查课
+      tags:
+      - 学生管理
+  /v1/student/attendance/classes:
+    get:
+      parameters:
+      - description: 查课日期 YYYY-MM-DD，默认今天
+        in: query
+        name: date
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetAttendanceClassesResponse'
+      security:
+      - Bearer: []
+      summary: 获取晚自习查课班级
+      tags:
+      - 学生管理
+  /v1/student/attendance/export:
+    get:
+      parameters:
+      - description: 班级ID
+        in: query
+        name: classId
+        type: integer
+      - description: 学部ID
+        in: query
+        name: divisionId
+        type: integer
+      - description: 查课类型：evening/custom
+        in: query
+        name: mode
+        type: string
+      - description: 日期 YYYY-MM-DD
+        in: query
+        name: date
+        type: string
+      - description: 开始日期
+        in: query
+        name: startDate
+        type: string
+      - description: 结束日期
+        in: query
+        name: endDate
+        type: string
+      produces:
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      responses: {}
+      security:
+      - Bearer: []
+      summary: 导出查课记录报表
+      tags:
+      - 学生管理
+  /v1/student/attendance/summary:
+    get:
+      parameters:
+      - description: 日期 YYYY-MM-DD，默认今天
+        in: query
+        name: date
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetAttendanceSummaryResponse'
+      security:
+      - Bearer: []
+      summary: 获取晚自习查课汇总
+      tags:
+      - 学生管理
+  /v1/student/class:
+    delete:
+      parameters:
+      - description: 班级ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 删除班级
+      tags:
+      - 学生管理
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ClassCreateRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 创建班级
+      tags:
+      - 学生管理
+    put:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ClassUpdateRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 更新班级
+      tags:
+      - 学生管理
+  /v1/student/class/admins:
+    put:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.ClassAdminsRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 分配班级管理员
+      tags:
+      - 学生管理
+  /v1/student/classes:
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      - description: 关键字
+        in: query
+        name: keyword
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetClassesResponse'
+      security:
+      - Bearer: []
+      summary: 获取班级列表
+      tags:
+      - 学生管理
+  /v1/student/classes/all:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetClassesResponse'
+      security:
+      - Bearer: []
+      summary: 获取全部班级（用于下拉选择）
+      tags:
+      - 学生管理
+  /v1/student/deduction:
+    delete:
+      parameters:
+      - description: 扣分记录ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 删除扣分记录
+      tags:
+      - 学生管理
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.DeductionCreateRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 新增扣分记录
+      tags:
+      - 学生管理
+  /v1/student/deduction/batch:
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.DeductionBatchRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 批量扣分
+      tags:
+      - 学生管理
+  /v1/student/deduction/export:
+    get:
+      parameters:
+      - description: 班级ID
+        in: query
+        name: classId
+        type: integer
+      - description: 学生ID
+        in: query
+        name: studentId
+        type: integer
+      - description: 关键字
+        in: query
+        name: keyword
+        type: string
+      - description: 开始日期
+        in: query
+        name: startDate
+        type: string
+      - description: 结束日期
+        in: query
+        name: endDate
+        type: string
+      produces:
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      responses: {}
+      security:
+      - Bearer: []
+      summary: 导出扣分记录
+      tags:
+      - 学生管理
+  /v1/student/deductions:
+    delete:
+      parameters:
+      - description: 记录ID列表
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.BatchDeleteRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.BatchDeleteResponse'
+      security:
+      - Bearer: []
+      summary: 批量删除扣分记录
+      tags:
+      - 学生管理
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      - description: 班级ID
+        in: query
+        name: classId
+        type: integer
+      - description: 学生ID
+        in: query
+        name: studentId
+        type: integer
+      - description: 关键字
+        in: query
+        name: keyword
+        type: string
+      - description: 开始日期 YYYY-MM-DD
+        in: query
+        name: startDate
+        type: string
+      - description: 结束日期 YYYY-MM-DD
+        in: query
+        name: endDate
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetDeductionsResponse'
+      security:
+      - Bearer: []
+      summary: 获取扣分记录列表
+      tags:
+      - 学生管理
+  /v1/student/division:
+    delete:
+      parameters:
+      - description: 学部ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 删除学部
+      tags:
+      - 学生管理
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.DivisionCreateRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 创建学部
+      tags:
+      - 学生管理
+    put:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.DivisionUpdateRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 更新学部
+      tags:
+      - 学生管理
+  /v1/student/division/classes:
+    put:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.DivisionAssignClassesRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 批量把班级划入学部
+      tags:
+      - 学生管理
+  /v1/student/divisions:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetDivisionsResponse'
+      security:
+      - Bearer: []
+      summary: 获取学部列表
+      tags:
+      - 学生管理
+  /v1/student/statistics:
+    get:
+      parameters:
+      - description: 开始日期
+        in: query
+        name: startDate
+        type: string
+      - description: 结束日期
+        in: query
+        name: endDate
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetStatisticsResponse'
+      security:
+      - Bearer: []
+      summary: 获取扣分统计
+      tags:
+      - 学生管理
+  /v1/student/student:
+    delete:
+      parameters:
+      - description: 学生ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 删除学生
+      tags:
+      - 学生管理
+    post:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.StudentCreateRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 创建学生
+      tags:
+      - 学生管理
+    put:
+      parameters:
+      - description: 参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.StudentUpdateRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 更新学生
+      tags:
+      - 学生管理
+  /v1/student/student/export:
+    get:
+      parameters:
+      - description: 班级ID
+        in: query
+        name: classId
+        type: integer
+      - description: 关键字
+        in: query
+        name: keyword
+        type: string
+      produces:
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      responses: {}
+      security:
+      - Bearer: []
+      summary: 导出学生列表
+      tags:
+      - 学生管理
+  /v1/student/student/import:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: 学生 Excel 文件
+        in: formData
+        name: file
+        required: true
+        type: file
+      - description: 指定班级ID（不填则从 Excel 班级列解析）
+        in: formData
+        name: classId
+        type: integer
+      - description: upsert / append
+        in: formData
+        name: mode
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.StudentImportResponse'
+      security:
+      - Bearer: []
+      summary: 导入学生（Excel）
+      tags:
+      - 学生管理
+  /v1/student/student/import/template:
+    get:
+      produces:
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      responses: {}
+      security:
+      - Bearer: []
+      summary: 下载学生导入模板
+      tags:
+      - 学生管理
+  /v1/student/students:
+    delete:
+      parameters:
+      - description: 学生ID列表
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/nunu-layout-admin_api_v1.BatchDeleteRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.BatchDeleteResponse'
+      security:
+      - Bearer: []
+      summary: 批量删除学生
+      tags:
+      - 学生管理
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      - description: 班级ID
+        in: query
+        name: classId
+        type: integer
+      - description: 姓名/学号关键字
+        in: query
+        name: keyword
+        type: string
+      - description: 性别
+        in: query
+        name: gender
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.GetStudentsResponse'
+      security:
+      - Bearer: []
+      summary: 获取学生列表
+      tags:
+      - 学生管理
+  /v1/tools/ip:
+    get:
+      parameters:
+      - description: IPv4/IPv6地址
+        in: query
+        name: ip
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      summary: 查询 IP 归属地
+      tags:
+      - 系统工具
+  /v1/tools/random-image:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      summary: 获取随机图片
+      tags:
+      - 系统工具
+  /v1/tools/system-info:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/nunu-layout-admin_api_v1.Response'
+      security:
+      - Bearer: []
+      summary: 获取系统信息
+      tags:
+      - 系统工具
 securityDefinitions:
   Bearer:
     in: header

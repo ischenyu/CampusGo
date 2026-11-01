@@ -3,3 +3,9 @@ storage/logs
 *.log
 deploy/docker-compose/conf
 deploy/docker-compose/data
+web/dist
+
+# GitHub Actions release build output
+release/
+main
+server

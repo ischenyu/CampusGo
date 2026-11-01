@@ -1,9 +1,11 @@
 <script setup>
-import { AlipayCircleFilled, LockOutlined, MobileOutlined, TaobaoCircleFilled, UserOutlined, WeiboCircleFilled } from '@ant-design/icons-vue'
+import { AlipayCircleFilled, CloseOutlined, LockOutlined, MobileOutlined, TaobaoCircleFilled, UserOutlined, WeiboCircleFilled } from '@ant-design/icons-vue'
 import { delayTimer } from '@v-c/utils'
 import { AxiosError } from 'axios'
 import GlobalLayoutFooter from '~/layouts/components/global-footer/index.vue'
+import CaptchaWidget from '~/components/captcha/captcha-widget.vue'
 import { loginApi } from '~/api/common/login'
+import { loginMfaApi } from '~/api/common/security'
 import { getQueryParam } from '~/utils/tools'
 import pageBubble from '@/utils/page-bubble'
 
@@ -28,6 +30,12 @@ const resetCounter = 60
 const submitLoading = shallowRef(false)
 const errorAlert = shallowRef(false)
 const bubbleCanvas = ref()
+const captchaOpen = shallowRef(false)
+const captchaPayload = shallowRef(null)
+const mfaRequired = shallowRef(false)
+const mfaToken = shallowRef('')
+const mfaCode = ref('')
+const mfaVerifying = shallowRef(false)
 const { counter, pause, reset, resume, isActive } = useInterval(1e3, {
   controls: true,
   immediate: false,
@@ -53,42 +61,113 @@ async function getCode() {
     codeLoading.value = false
   }
 }
-async function submit() {
-  submitLoading.value = true
-  try {
-    await formRef.value?.validate()
-    let params
-    if (loginModel.type === 'account') {
-      params = {
+function openCaptcha() {
+  captchaPayload.value = null
+  captchaOpen.value = true
+}
+
+function onCaptchaClose() {
+  captchaOpen.value = false
+  captchaPayload.value = null
+}
+
+async function onCaptchaVerified(payload) {
+  captchaPayload.value = payload ?? {}
+  captchaOpen.value = false
+  await doLogin()
+}
+
+async function doLogin() {
+  const params = loginModel.type === 'account'
+    ? {
         username: loginModel.username,
         password: loginModel.password,
+        ...(captchaPayload.value ?? {}),
       }
-    }
-    else {
-      params = {
+    : {
         mobile: loginModel.mobile,
         code: loginModel.code,
         type: 'mobile',
       }
-    }
+  submitLoading.value = true
+  try {
     const { data } = await loginApi(params)
-    token.value = data?.accessToken
-    notification.success({
-      message: '登录成功',
-      description: '欢迎回来！',
-      duration: 3,
-    })
-    const redirect = getQueryParam('redirect', '/')
-    router.push({
-      path: redirect,
-      replace: true,
-    })
+    if (data?.mfaRequired) {
+      mfaRequired.value = true
+      mfaToken.value = data.mfaToken ?? ''
+      mfaCode.value = ''
+      submitLoading.value = false
+      return
+    }
+    await completeLogin(data?.accessToken)
   }
   catch (e) {
-    if (e instanceof AxiosError)
+    errorAlert.value = false
+    // 验证码一次性使用，失败后需要重新验证
+    captchaPayload.value = null
+    if (e instanceof AxiosError && e.response?.status === 400 && loginModel.type === 'account') {
+      captchaOpen.value = true
+    }
+    else if (e instanceof AxiosError) {
       errorAlert.value = true
+    }
     submitLoading.value = false
   }
+}
+
+async function completeLogin(accessToken) {
+  token.value = accessToken
+  notification.success({
+    message: '登录成功',
+    description: '欢迎回来！',
+    duration: 3,
+  })
+  const redirect = getQueryParam('redirect', '/')
+  await router.push({
+    path: redirect,
+    replace: true,
+  })
+}
+
+function cancelMFA() {
+  mfaRequired.value = false
+  mfaToken.value = ''
+  mfaCode.value = ''
+}
+
+async function verifyMFA() {
+  const codeValue = `${mfaCode.value ?? ''}`.trim()
+  if (!/^\d{6}$/.test(codeValue)) {
+    message.warning('请输入 6 位动态验证码')
+    return
+  }
+  mfaVerifying.value = true
+  try {
+    const { data } = await loginMfaApi({ mfaToken: mfaToken.value, code: codeValue })
+    await completeLogin(data?.accessToken)
+  }
+  catch (e) {
+    console.error(e)
+  }
+  finally {
+    mfaVerifying.value = false
+  }
+}
+
+async function submit() {
+  if (submitLoading.value)
+    return
+  try {
+    await formRef.value?.validate()
+  }
+  catch {
+    return
+  }
+  if (loginModel.type === 'account' && !captchaPayload.value) {
+    openCaptcha()
+    return
+  }
+  await doLogin()
 }
 onMounted(async () => {
   await delayTimer(300)
@@ -115,7 +194,7 @@ onBeforeUnmount(() => {
               <img w-full h-full object-cover src="/logo.svg">
             </span>
             <span class="ant-pro-form-login-title">
-              N-Admin
+              CampusGo
             </span>
             <span class="ant-pro-form-login-desc">
               {{ t("pages.layouts.userLayout.title") }}
@@ -237,6 +316,14 @@ onBeforeUnmount(() => {
               <a-button type="primary" block :loading="submitLoading" size="large" @click="submit">
                 {{ t('pages.login.submit') }}
               </a-button>
+              <div class="login-captcha-tip">
+                登录前需完成行为验证码
+              </div>
+              <div class="login-public-link">
+                <router-link to="/public/deductions" target="_blank">
+                  查看最近一周扣分记录 →
+                </router-link>
+              </div>
             </a-form>
             <a-divider>
               <span class="text-slate-500">{{ t('pages.login.loginWith') }}</span>
@@ -252,12 +339,58 @@ onBeforeUnmount(() => {
     </div>
     <div py-24px px-50px fixed bottom-0 z-11 w-screen :data-theme="layoutSetting.theme" text-14px>
       <GlobalLayoutFooter
-        :copyright="layoutSetting.copyright" icp="京ICP备123456789号-1"
+        :copyright="layoutSetting.copyright"
       >
         <template #renderFooterLinks>
           <footer-links />
         </template>
       </GlobalLayoutFooter>
+    </div>
+
+    <div v-if="captchaOpen" class="captcha-overlay" @click.self="onCaptchaClose">
+      <div class="captcha-dialog" role="dialog" aria-label="安全验证">
+        <div class="captcha-dialog-header">
+          <span class="captcha-dialog-title">安全验证</span>
+          <a-button type="text" size="small" @click="onCaptchaClose">
+            <template #icon>
+              <CloseOutlined />
+            </template>
+          </a-button>
+        </div>
+        <CaptchaWidget @verified="onCaptchaVerified" />
+      </div>
+    </div>
+
+    <div v-if="mfaRequired" class="captcha-overlay" @click.self="cancelMFA">
+      <div class="captcha-dialog" role="dialog" aria-label="两步验证">
+        <div class="captcha-dialog-header">
+          <span class="captcha-dialog-title">两步验证</span>
+          <a-button type="text" size="small" @click="cancelMFA">
+            <template #icon>
+              <CloseOutlined />
+            </template>
+          </a-button>
+        </div>
+        <div class="mfa-login-tip">
+          请输入认证器 App（如 Google Authenticator）中当前显示的 6 位动态验证码。
+        </div>
+        <a-input
+          v-model:value="mfaCode"
+          :maxlength="6"
+          size="large"
+          placeholder="6 位动态验证码"
+          class="mfa-login-input"
+          @press-enter="verifyMFA"
+        />
+        <a-space class="mfa-login-actions">
+          <a-button @click="cancelMFA">
+            返回
+          </a-button>
+          <a-button type="primary" :loading="mfaVerifying" @click="verifyMFA">
+            验证并登录
+          </a-button>
+        </a-space>
+      </div>
     </div>
   </div>
 </template>
@@ -274,6 +407,82 @@ onBeforeUnmount(() => {
 .login-lang {
   height: 40px;
   line-height: 44px;
+}
+
+.login-captcha-tip {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-color-1);
+}
+
+.login-public-link {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.captcha-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.captcha-dialog {
+  width: min(460px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bg-color, #fff);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.captcha-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.captcha-dialog-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.mfa-login-tip {
+  margin: 8px 0 16px;
+  font-size: 13px;
+  color: var(--text-color-1);
+  line-height: 1.6;
+}
+
+.mfa-login-input {
+  letter-spacing: 6px;
+  text-align: center;
+  font-size: 20px;
+}
+
+.mfa-login-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+@media screen and (max-width: 575px) {
+  .captcha-overlay {
+    padding: 10px;
+  }
+  .captcha-dialog {
+    padding: 12px;
+    max-height: 94vh;
+  }
 }
 
 .login-content {

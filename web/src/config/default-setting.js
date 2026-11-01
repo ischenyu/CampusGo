@@ -1,5 +1,5 @@
 export default {
-  title: 'N-Admin',
+  title: 'CampusGo',
   theme: 'inverted',
   // theme: 'light',
   logo: '/logo.svg',
@@ -26,7 +26,7 @@ export default {
   leftCollapsed: true,
   compactAlgorithm: false,
   headerHeight: 48,
-  copyright: 'Go-NuNu Team 2025',
+  copyright: 'CampusGo',
   animationName: 'slide-fadein-right',
 }
 export const animationNameList = [

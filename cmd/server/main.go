@@ -4,16 +4,16 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"nunu-layout-admin/pkg/log"
+	"github.com/ischenyu/campus-go/pkg/log"
 
 	"go.uber.org/zap"
-	"nunu-layout-admin/cmd/server/wire"
-	"nunu-layout-admin/pkg/config"
+	"github.com/ischenyu/campus-go/cmd/server/wire"
+	"github.com/ischenyu/campus-go/pkg/config"
 )
 
-// @title           Nunu Example API
+// @title           CampusGo API
 // @version         1.0.0
-// @description     This is a sample server celler server.
+// @description     CampusGo 校园管理后台 API
 // @termsOfService  http://swagger.io/terms/
 // @contact.name   API Support
 // @contact.url    http://www.swagger.io/support
@@ -32,6 +32,10 @@ func main() {
 	conf := config.NewConfig(*envConf)
 
 	logger := log.NewLog(conf)
+	// 启动前同步表结构与默认菜单/接口/权限（幂等、不覆盖数据），确保新增页面（如学部管理）部署后自动可用。
+	if err := wire.NewBootstrap(conf, logger); err != nil {
+		logger.Error("bootstrap sync failed", zap.Error(err))
+	}
 
 	app, cleanup, err := wire.NewWire(conf, logger)
 	defer cleanup()

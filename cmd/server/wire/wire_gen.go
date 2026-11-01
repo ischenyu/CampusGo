@@ -9,16 +9,17 @@ package wire
 import (
 	"github.com/google/wire"
 	"github.com/spf13/viper"
-	"nunu-layout-admin/internal/handler"
-	"nunu-layout-admin/internal/job"
-	"nunu-layout-admin/internal/repository"
-	"nunu-layout-admin/internal/server"
-	"nunu-layout-admin/internal/service"
-	"nunu-layout-admin/pkg/app"
-	"nunu-layout-admin/pkg/jwt"
-	"nunu-layout-admin/pkg/log"
-	"nunu-layout-admin/pkg/server/http"
-	"nunu-layout-admin/pkg/sid"
+	"github.com/ischenyu/campus-go/internal/handler"
+	"github.com/ischenyu/campus-go/internal/job"
+	"github.com/ischenyu/campus-go/internal/repository"
+	"github.com/ischenyu/campus-go/internal/server"
+	"github.com/ischenyu/campus-go/internal/service"
+	"github.com/ischenyu/campus-go/internal/task"
+	"github.com/ischenyu/campus-go/pkg/app"
+	"github.com/ischenyu/campus-go/pkg/jwt"
+	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/campus-go/pkg/server/http"
+	"github.com/ischenyu/campus-go/pkg/sid"
 )
 
 // Injectors from wire.go:
@@ -31,39 +32,83 @@ func NewWire(viperViper *viper.Viper, logger *log.Logger) (*app.App, func(), err
 	repositoryRepository := repository.NewRepository(logger, db, syncedEnforcer)
 	transaction := repository.NewTransaction(repositoryRepository)
 	sidSid := sid.NewSid()
-	serviceService := service.NewService(transaction, logger, sidSid, jwtJWT)
+	classRepository := repository.NewClassRepository(repositoryRepository)
+	divisionRepository := repository.NewDivisionRepository(repositoryRepository)
+	serviceService := service.NewService(transaction, logger, sidSid, jwtJWT, classRepository)
+	captchaService := service.NewCaptchaService(viperViper)
 	adminRepository := repository.NewAdminRepository(repositoryRepository)
-	adminService := service.NewAdminService(serviceService, adminRepository)
-	adminHandler := handler.NewAdminHandler(handlerHandler, adminService)
+	adminService := service.NewAdminService(serviceService, adminRepository, classRepository)
+	adminHandler := handler.NewAdminHandler(handlerHandler, adminService, captchaService)
+	captchaHandler := handler.NewCaptchaHandler(handlerHandler, captchaService)
+	apiKeyRepository := repository.NewApiKeyRepository(repositoryRepository)
+	apiKeyService := service.NewApiKeyService(serviceService, apiKeyRepository)
+	apiKeyHandler := handler.NewApiKeyHandler(handlerHandler, apiKeyService)
 	userRepository := repository.NewUserRepository(repositoryRepository)
 	userService := service.NewUserService(serviceService, userRepository)
 	userHandler := handler.NewUserHandler(handlerHandler, userService)
-	httpServer := server.NewHTTPServer(logger, viperViper, jwtJWT, syncedEnforcer, adminHandler, userHandler)
+	classService := service.NewClassService(serviceService, classRepository, adminRepository, divisionRepository)
+	classHandler := handler.NewClassHandler(handlerHandler, classService)
+	divisionService := service.NewDivisionService(serviceService, divisionRepository, classRepository)
+	divisionHandler := handler.NewDivisionHandler(handlerHandler, divisionService)
+	studentRepository := repository.NewStudentRepository(repositoryRepository)
+	deductionRepository := repository.NewDeductionRepository(repositoryRepository)
+	studentService := service.NewStudentService(serviceService, studentRepository, classRepository, deductionRepository)
+	studentHandler := handler.NewStudentHandler(handlerHandler, studentService)
+	deductionService := service.NewDeductionService(serviceService, deductionRepository, studentRepository, adminRepository)
+	deductionHandler := handler.NewDeductionHandler(handlerHandler, deductionService)
+	attendanceRepository := repository.NewAttendanceRepository(repositoryRepository)
+	attendanceService := service.NewAttendanceService(serviceService, attendanceRepository, classRepository, adminRepository)
+	attendanceHandler := handler.NewAttendanceHandler(handlerHandler, attendanceService)
+	weeklyReportRepository := repository.NewWeeklyReportRepository(repositoryRepository)
+	weeklyReportService := service.NewWeeklyReportService(serviceService, weeklyReportRepository, attendanceRepository, deductionRepository, classRepository)
+	weeklyReportHandler := handler.NewWeeklyReportHandler(handlerHandler, weeklyReportService)
+	messageRepository := repository.NewMessageRepository(repositoryRepository)
+	messageService := service.NewMessageService(serviceService, messageRepository)
+	messageHandler := handler.NewMessageHandler(handlerHandler, messageService)
+	pinCodeRepository := repository.NewPinCodeRepository(repositoryRepository)
+	pinCodeService := service.NewPinCodeService(serviceService, pinCodeRepository)
+	pinCodeHandler := handler.NewPinCodeHandler(handlerHandler, pinCodeService)
+	starterRepository := repository.NewStarterRepository(repositoryRepository)
+	starterService := service.NewStarterService(serviceService, starterRepository)
+	starterHandler := handler.NewStarterHandler(handlerHandler, starterService)
+	geoIPService := service.NewGeoIPService(viperViper)
+	s3Service := service.NewS3Service(viperViper)
+	systemService := service.NewSystemService()
+	toolsHandler := handler.NewToolsHandler(handlerHandler, geoIPService, s3Service, systemService)
+	healthService := service.NewHealthService(repositoryRepository)
+	healthHandler := handler.NewHealthHandler(handlerHandler, healthService)
+	httpServer := server.NewHTTPServer(logger, viperViper, jwtJWT, syncedEnforcer, adminHandler, captchaHandler, apiKeyHandler, weeklyReportHandler, apiKeyRepository, userHandler, classHandler, divisionHandler, studentHandler, deductionHandler, attendanceHandler, messageHandler, pinCodeHandler, starterHandler, toolsHandler, healthHandler)
 	jobJob := job.NewJob(transaction, logger, sidSid)
 	userJob := job.NewUserJob(jobJob, userRepository)
 	jobServer := server.NewJobServer(logger, userJob)
-	appApp := newApp(httpServer, jobServer)
+	taskTask := task.NewTask(transaction, logger, sidSid)
+	weeklyReportTask := task.NewWeeklyReportTask(taskTask, weeklyReportService)
+	taskServer := server.NewTaskServer(logger, weeklyReportTask)
+	appApp := newApp(httpServer, jobServer, taskServer)
 	return appApp, func() {
 	}, nil
 }
 
 // wire.go:
 
-var repositorySet = wire.NewSet(repository.NewDB, repository.NewRepository, repository.NewTransaction, repository.NewUserRepository, repository.NewCasbinEnforcer, repository.NewAdminRepository)
+var repositorySet = wire.NewSet(repository.NewDB, repository.NewRepository, repository.NewTransaction, repository.NewUserRepository, repository.NewCasbinEnforcer, repository.NewAdminRepository, repository.NewClassRepository, repository.NewDivisionRepository, repository.NewStudentRepository, repository.NewDeductionRepository, repository.NewAttendanceRepository, repository.NewApiKeyRepository, repository.NewWeeklyReportRepository, repository.NewMessageRepository, repository.NewPinCodeRepository, repository.NewStarterRepository)
 
-var serviceSet = wire.NewSet(service.NewService, service.NewUserService, service.NewAdminService)
+var serviceSet = wire.NewSet(service.NewService, service.NewUserService, service.NewAdminService, service.NewClassService, service.NewDivisionService, service.NewStudentService, service.NewDeductionService, service.NewAttendanceService, service.NewCaptchaService, service.NewApiKeyService, service.NewWeeklyReportService, service.NewMessageService, service.NewPinCodeService, service.NewStarterService, service.NewGeoIPService, service.NewS3Service, service.NewSystemService, service.NewHealthService)
 
-var handlerSet = wire.NewSet(handler.NewHandler, handler.NewUserHandler, handler.NewAdminHandler)
+var handlerSet = wire.NewSet(handler.NewHandler, handler.NewUserHandler, handler.NewAdminHandler, handler.NewClassHandler, handler.NewDivisionHandler, handler.NewStudentHandler, handler.NewDeductionHandler, handler.NewAttendanceHandler, handler.NewCaptchaHandler, handler.NewApiKeyHandler, handler.NewWeeklyReportHandler, handler.NewMessageHandler, handler.NewPinCodeHandler, handler.NewStarterHandler, handler.NewToolsHandler, handler.NewHealthHandler)
 
 var jobSet = wire.NewSet(job.NewJob, job.NewUserJob)
 
-var serverSet = wire.NewSet(server.NewHTTPServer, server.NewJobServer)
+var taskSet = wire.NewSet(task.NewTask, task.NewWeeklyReportTask)
+
+var serverSet = wire.NewSet(server.NewHTTPServer, server.NewJobServer, server.NewTaskServer)
 
 // build App
 func newApp(
 	httpServer *http.Server,
 	jobServer *server.JobServer,
+	taskServer *server.TaskServer,
 
 ) *app.App {
-	return app.NewApp(app.WithServer(httpServer, jobServer), app.WithName("demo-server"))
+	return app.NewApp(app.WithServer(httpServer, jobServer, taskServer), app.WithName("campusgo"))
 }

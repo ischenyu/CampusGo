@@ -3,24 +3,48 @@ package service
 import (
 	"context"
 	"errors"
+	"net/mail"
+	"regexp"
+	"strings"
+	"time"
+
 	"github.com/duke-git/lancet/v2/convertor"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
-	v1 "nunu-layout-admin/api/v1"
-	"nunu-layout-admin/internal/model"
-	"nunu-layout-admin/internal/repository"
-	"strings"
-	"time"
+	v1 "github.com/ischenyu/campus-go/api/v1"
+	"github.com/ischenyu/campus-go/internal/model"
+	"github.com/ischenyu/campus-go/internal/repository"
+	"github.com/ischenyu/campus-go/pkg/jwt"
+	"github.com/ischenyu/campus-go/pkg/totp"
 )
 
+// LoginResult 登录结果：可能直接返回令牌，也可能要求两步验证。
+type LoginResult struct {
+	Token       string
+	MFARequired bool
+	MFAToken    string
+}
+
+// ErrMFAInvalid 动态验证码错误。
+var ErrMFAInvalid = errors.New("动态验证码错误")
+
+var phonePattern = regexp.MustCompile(`^[0-9+\-\s]{5,20}$`)
+
 type AdminService interface {
-	Login(ctx context.Context, req *v1.LoginRequest) (string, error)
+	Login(ctx context.Context, req *v1.LoginRequest) (*LoginResult, error)
 	GetAdminUsers(ctx context.Context, req *v1.GetAdminUsersRequest) (*v1.GetAdminUsersResponseData, error)
 	GetAdminUser(ctx context.Context, uid uint) (*v1.GetAdminUserResponseData, error)
 	AdminUserUpdate(ctx context.Context, req *v1.AdminUserUpdateRequest) error
 	AdminUserCreate(ctx context.Context, req *v1.AdminUserCreateRequest) error
 	AdminUserDelete(ctx context.Context, id uint) error
+	ChangePassword(ctx context.Context, uid uint, req *v1.ChangePasswordRequest) error
+	GetSecuritySettings(ctx context.Context, uid uint) (*v1.SecuritySettingsData, error)
+	UpdateSecuritySettings(ctx context.Context, uid uint, req *v1.UpdateSecurityRequest) error
+	SetupMFA(ctx context.Context, uid uint) (*v1.MFASetupData, error)
+	EnableMFA(ctx context.Context, uid uint, req *v1.MFAEnableRequest) error
+	DisableMFA(ctx context.Context, uid uint, req *v1.MFADisableRequest) error
+	CompleteMFALogin(ctx context.Context, mfaToken string, code string) (string, error)
 
 	GetUserPermissions(ctx context.Context, uid uint) (*v1.GetUserPermissionsData, error)
 	GetRolePermissions(ctx context.Context, role string) (*v1.GetRolePermissionsData, error)
@@ -46,16 +70,19 @@ type AdminService interface {
 func NewAdminService(
 	service *Service,
 	adminRepository repository.AdminRepository,
+	classRepository repository.ClassRepository,
 ) AdminService {
 	return &adminService{
 		Service:         service,
 		adminRepository: adminRepository,
+		classRepository: classRepository,
 	}
 }
 
 type adminService struct {
 	*Service
 	adminRepository repository.AdminRepository
+	classRepository repository.ClassRepository
 }
 
 func (s *adminService) GetAdminUser(ctx context.Context, uid uint) (*v1.GetAdminUserResponseData, error) {
@@ -64,38 +91,198 @@ func (s *adminService) GetAdminUser(ctx context.Context, uid uint) (*v1.GetAdmin
 		return nil, err
 	}
 	roles, _ := s.adminRepository.GetUserRoles(ctx, uid)
+	classIDs, classNames := s.userClassInfo(ctx, uid)
 
 	return &v1.GetAdminUserResponseData{
-		Email:     user.Email,
-		ID:        user.ID,
-		Username:  user.Username,
-		Nickname:  user.Nickname,
-		Phone:     user.Phone,
-		Roles:     roles,
-		CreatedAt: user.CreatedAt.Format("2006-01-02 15:04:05"),
-		UpdatedAt: user.UpdatedAt.Format("2006-01-02 15:04:05"),
+		Email:      user.Email,
+		ID:         user.ID,
+		Username:   user.Username,
+		Nickname:   user.Nickname,
+		Phone:      user.Phone,
+		Roles:      roles,
+		ClassIDs:   classIDs,
+		ClassNames: classNames,
+		CreatedAt:  user.CreatedAt.Format("2006-01-02 15:04:05"),
+		UpdatedAt:  user.UpdatedAt.Format("2006-01-02 15:04:05"),
 	}, nil
 }
 
-func (s *adminService) Login(ctx context.Context, req *v1.LoginRequest) (string, error) {
+func (s *adminService) Login(ctx context.Context, req *v1.LoginRequest) (*LoginResult, error) {
 	user, err := s.adminRepository.GetAdminUserByUsername(ctx, req.Username)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
-			return "", v1.ErrUnauthorized
+			return nil, v1.ErrUnauthorized
 		}
-		return "", v1.ErrInternalServerError
+		return nil, v1.ErrInternalServerError
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password))
 	if err != nil {
-		return "", err
-	}
-	token, err := s.jwt.GenToken(user.ID, time.Now().Add(time.Hour*24*90))
-	if err != nil {
-		return "", err
+		return nil, err
 	}
 
-	return token, nil
+	// 已开启两步验证：未携带动态验证码时下发短期 mfaToken，前端完成验证码校验后再换取访问令牌。
+	if user.MFAEnabled {
+		if strings.TrimSpace(user.MFASecret) == "" {
+			return nil, errors.New("两步验证配置异常，请联系管理员")
+		}
+		if strings.TrimSpace(req.MFACode) == "" {
+			mfaToken, err := s.jwt.GenMFAToken(user.ID, time.Now().Add(5*time.Minute))
+			if err != nil {
+				return nil, err
+			}
+			return &LoginResult{MFARequired: true, MFAToken: mfaToken}, nil
+		}
+		if !totp.Validate(user.MFASecret, req.MFACode, time.Now()) {
+			return nil, ErrMFAInvalid
+		}
+	}
+
+	token, err := s.jwt.GenToken(user.ID, time.Now().Add(time.Hour*24*90))
+	if err != nil {
+		return nil, err
+	}
+
+	return &LoginResult{Token: token}, nil
+}
+
+// CompleteMFALogin 校验登录时下发的 mfaToken 与动态验证码，成功后签发正式访问令牌。
+func (s *adminService) CompleteMFALogin(ctx context.Context, mfaToken, code string) (string, error) {
+	claims, err := s.jwt.ParseToken(mfaToken)
+	if err != nil || claims.Subject != jwt.MFAPendingSubject {
+		return "", errors.New("安全验证已过期，请重新登录")
+	}
+	user, err := s.adminRepository.GetAdminUser(ctx, claims.UserId)
+	if err != nil {
+		return "", errors.New("用户不存在")
+	}
+	if !user.MFAEnabled || strings.TrimSpace(user.MFASecret) == "" {
+		return "", errors.New("两步验证未开启")
+	}
+	if !totp.Validate(user.MFASecret, code, time.Now()) {
+		return "", ErrMFAInvalid
+	}
+	return s.jwt.GenToken(user.ID, time.Now().Add(time.Hour*24*90))
+}
+
+// GetSecuritySettings 返回当前账号的密保设置（不返回答案哈希与 MFA 密钥）。
+func (s *adminService) GetSecuritySettings(ctx context.Context, uid uint) (*v1.SecuritySettingsData, error) {
+	user, err := s.adminRepository.GetAdminUser(ctx, uid)
+	if err != nil {
+		return nil, errors.New("用户不存在")
+	}
+	return &v1.SecuritySettingsData{
+		SecurityPhone:     user.SecurityPhone,
+		BackupEmail:       user.BackupEmail,
+		SecurityQuestion:  user.SecurityQuestion,
+		HasSecurityAnswer: strings.TrimSpace(user.SecurityAnswer) != "",
+		MFAEnabled:        user.MFAEnabled,
+	}, nil
+}
+
+// UpdateSecuritySettings 更新密保手机 / 备用邮箱 / 密保问题，需要当前密码确认。
+func (s *adminService) UpdateSecuritySettings(ctx context.Context, uid uint, req *v1.UpdateSecurityRequest) error {
+	user, err := s.adminRepository.GetAdminUser(ctx, uid)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); err != nil {
+		return errors.New("当前密码不正确")
+	}
+	phone := strings.TrimSpace(req.SecurityPhone)
+	if phone != "" && !phonePattern.MatchString(phone) {
+		return errors.New("密保手机格式不正确")
+	}
+	email := strings.TrimSpace(req.BackupEmail)
+	if email != "" {
+		if _, err := mail.ParseAddress(email); err != nil {
+			return errors.New("备用邮箱格式不正确")
+		}
+	}
+	question := strings.TrimSpace(req.SecurityQuestion)
+	if len([]rune(question)) > 200 {
+		return errors.New("密保问题不能超过 200 个字符")
+	}
+	answer := strings.TrimSpace(req.SecurityAnswer)
+	if len([]rune(answer)) > 100 {
+		return errors.New("密保答案不能超过 100 个字符")
+	}
+	updates := map[string]interface{}{
+		"security_phone":    phone,
+		"backup_email":      email,
+		"security_question": question,
+	}
+	if answer != "" {
+		hash, err := bcrypt.GenerateFromPassword([]byte(answer), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		updates["security_answer"] = string(hash)
+	} else if question == "" {
+		updates["security_answer"] = ""
+	}
+	return s.adminRepository.UpdateAdminUserColumns(ctx, uid, updates)
+}
+
+// SetupMFA 生成 TOTP 密钥并暂存，待用户输入一次性验证码确认后启用。
+func (s *adminService) SetupMFA(ctx context.Context, uid uint) (*v1.MFASetupData, error) {
+	user, err := s.adminRepository.GetAdminUser(ctx, uid)
+	if err != nil {
+		return nil, errors.New("用户不存在")
+	}
+	if user.MFAEnabled {
+		return nil, errors.New("两步验证已开启")
+	}
+	secret, err := totp.GenerateSecret()
+	if err != nil {
+		return nil, errors.New("密钥生成失败，请重试")
+	}
+	if err := s.adminRepository.UpdateAdminUserColumns(ctx, uid, map[string]interface{}{"mfa_secret": secret}); err != nil {
+		return nil, err
+	}
+	return &v1.MFASetupData{
+		Secret:     secret,
+		OtpauthURL: totp.ProvisionURI("CampusGo", user.Username, secret),
+	}, nil
+}
+
+// EnableMFA 校验动态验证码后启用两步验证。
+func (s *adminService) EnableMFA(ctx context.Context, uid uint, req *v1.MFAEnableRequest) error {
+	user, err := s.adminRepository.GetAdminUser(ctx, uid)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+	if user.MFAEnabled {
+		return errors.New("两步验证已开启")
+	}
+	if strings.TrimSpace(user.MFASecret) == "" {
+		return errors.New("请先生成两步验证密钥")
+	}
+	if !totp.Validate(user.MFASecret, req.Code, time.Now()) {
+		return ErrMFAInvalid
+	}
+	return s.adminRepository.UpdateAdminUserColumns(ctx, uid, map[string]interface{}{"mfa_enabled": true})
+}
+
+// DisableMFA 校验密码（可选动态验证码）后关闭两步验证。
+func (s *adminService) DisableMFA(ctx context.Context, uid uint, req *v1.MFADisableRequest) error {
+	user, err := s.adminRepository.GetAdminUser(ctx, uid)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+	if !user.MFAEnabled {
+		return errors.New("两步验证未开启")
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); err != nil {
+		return errors.New("当前密码不正确")
+	}
+	if strings.TrimSpace(req.Code) != "" && !totp.Validate(user.MFASecret, req.Code, time.Now()) {
+		return ErrMFAInvalid
+	}
+	return s.adminRepository.UpdateAdminUserColumns(ctx, uid, map[string]interface{}{
+		"mfa_enabled": false,
+		"mfa_secret":  "",
+	})
 }
 
 func (s *adminService) GetAdminUsers(ctx context.Context, req *v1.GetAdminUsersRequest) (*v1.GetAdminUsersResponseData, error) {
@@ -107,28 +294,57 @@ func (s *adminService) GetAdminUsers(ctx context.Context, req *v1.GetAdminUsersR
 		List:  make([]v1.AdminUserDataItem, 0),
 		Total: total,
 	}
+	classNameMap := make(map[uint]string)
+	allClassIDs := make([]uint, 0)
+	if classes, err := s.classRepository.GetAllClasses(ctx, repository.ClassScope{All: true}); err == nil {
+		for _, item := range classes {
+			classNameMap[item.ID] = item.Name
+			allClassIDs = append(allClassIDs, item.ID)
+		}
+	}
+	userClassMap, _ := s.classRepository.GetUserIDsByClassIDs(ctx, allClassIDs)
 	for _, user := range list {
 		roles, err := s.adminRepository.GetUserRoles(ctx, user.ID)
 		if err != nil {
 			s.logger.Error("GetUserRoles error", zap.Error(err))
 			continue
 		}
+		classIDs := userClassMap[user.ID]
+		if classIDs == nil {
+			classIDs = make([]uint, 0)
+		}
+		classNames := make([]string, 0, len(classIDs))
+		for _, classID := range classIDs {
+			if name, ok := classNameMap[classID]; ok {
+				classNames = append(classNames, name)
+			}
+		}
 		data.List = append(data.List, v1.AdminUserDataItem{
-			Email:     user.Email,
-			ID:        user.ID,
-			Nickname:  user.Nickname,
-			Username:  user.Username,
-			Phone:     user.Phone,
-			Roles:     roles,
-			CreatedAt: user.CreatedAt.Format("2006-01-02 15:04:05"),
-			UpdatedAt: user.UpdatedAt.Format("2006-01-02 15:04:05"),
+			Email:      user.Email,
+			ID:         user.ID,
+			Nickname:   user.Nickname,
+			Username:   user.Username,
+			Phone:      user.Phone,
+			Roles:      roles,
+			ClassIDs:   classIDs,
+			ClassNames: classNames,
+			CreatedAt:  user.CreatedAt.Format("2006-01-02 15:04:05"),
+			UpdatedAt:  user.UpdatedAt.Format("2006-01-02 15:04:05"),
 		})
 	}
 	return data, nil
 }
 
 func (s *adminService) AdminUserUpdate(ctx context.Context, req *v1.AdminUserUpdateRequest) error {
-	old, _ := s.adminRepository.GetAdminUser(ctx, req.ID)
+	old, err := s.adminRepository.GetAdminUser(ctx, req.ID)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+	if existing, err := s.adminRepository.GetAdminUserByUsername(ctx, req.Username); err == nil && existing.ID != req.ID {
+		return errors.New("用户名已存在")
+	} else if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
 	if req.Password != "" {
 		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 		if err != nil {
@@ -138,9 +354,16 @@ func (s *adminService) AdminUserUpdate(ctx context.Context, req *v1.AdminUserUpd
 	} else {
 		req.Password = old.Password
 	}
-	err := s.adminRepository.UpdateUserRoles(ctx, req.ID, req.Roles)
-	if err != nil {
-		return err
+	// 仅在请求显式传入角色时才更新角色，避免「修改个人资料」这类请求把角色清空。
+	if req.Roles != nil {
+		if err := s.adminRepository.UpdateUserRoles(ctx, req.ID, req.Roles); err != nil {
+			return err
+		}
+	}
+	if req.ClassIDs != nil {
+		if err := s.classRepository.UpdateAdminClasses(ctx, req.ID, *req.ClassIDs); err != nil {
+			return err
+		}
 	}
 	return s.adminRepository.AdminUserUpdate(ctx, &model.AdminUser{
 		Model: gorm.Model{
@@ -150,11 +373,17 @@ func (s *adminService) AdminUserUpdate(ctx context.Context, req *v1.AdminUserUpd
 		Nickname: req.Nickname,
 		Phone:    req.Phone,
 		Username: req.Username,
+		Password: req.Password,
 	})
 
 }
 
 func (s *adminService) AdminUserCreate(ctx context.Context, req *v1.AdminUserCreateRequest) error {
+	if _, err := s.adminRepository.GetAdminUserByUsername(ctx, req.Username); err == nil {
+		return errors.New("用户名已存在")
+	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return err
@@ -178,7 +407,7 @@ func (s *adminService) AdminUserCreate(ctx context.Context, req *v1.AdminUserCre
 	if err != nil {
 		return err
 	}
-	return err
+	return s.classRepository.UpdateAdminClasses(ctx, user.ID, req.ClassIDs)
 
 }
 
@@ -188,7 +417,54 @@ func (s *adminService) AdminUserDelete(ctx context.Context, id uint) error {
 	if err != nil {
 		return err
 	}
+	if err := s.classRepository.UpdateAdminClasses(ctx, id, nil); err != nil {
+		return err
+	}
 	return s.adminRepository.AdminUserDelete(ctx, id)
+}
+
+func (s *adminService) ChangePassword(ctx context.Context, uid uint, req *v1.ChangePasswordRequest) error {
+	user, err := s.adminRepository.GetAdminUser(ctx, uid)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.OldPassword)); err != nil {
+		return errors.New("原密码不正确")
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	return s.adminRepository.AdminUserUpdate(ctx, &model.AdminUser{
+		Model:    gorm.Model{ID: uid},
+		Password: string(hash),
+	})
+}
+
+func (s *adminService) userClassInfo(ctx context.Context, uid uint) ([]uint, []string) {
+	classIDs, err := s.classRepository.GetAdminClassIDs(ctx, uid)
+	if err != nil {
+		return make([]uint, 0), make([]string, 0)
+	}
+	if classIDs == nil {
+		classIDs = make([]uint, 0)
+	}
+	names := make([]string, 0, len(classIDs))
+	if len(classIDs) > 0 {
+		classes, err := s.classRepository.GetAllClasses(ctx, repository.ClassScope{All: true})
+		if err == nil {
+			nameMap := make(map[uint]string, len(classes))
+			for _, item := range classes {
+				nameMap[item.ID] = item.Name
+			}
+			for _, id := range classIDs {
+				if name, ok := nameMap[id]; ok {
+					names = append(names, name)
+				}
+			}
+		}
+	}
+	return classIDs, names
 }
 
 func (s *adminService) UpdateRolePermission(ctx context.Context, req *v1.UpdateRolePermissionRequest) error {

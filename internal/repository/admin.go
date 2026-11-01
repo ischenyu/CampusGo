@@ -3,8 +3,8 @@ package repository
 import (
 	"context"
 	"fmt"
-	v1 "nunu-layout-admin/api/v1"
-	"nunu-layout-admin/internal/model"
+	v1 "github.com/ischenyu/campus-go/api/v1"
+	"github.com/ischenyu/campus-go/internal/model"
 	"strings"
 
 	"github.com/duke-git/lancet/v2/convertor"
@@ -15,7 +15,9 @@ type AdminRepository interface {
 	GetAdminUsers(ctx context.Context, req *v1.GetAdminUsersRequest) ([]model.AdminUser, int64, error)
 	GetAdminUser(ctx context.Context, uid uint) (model.AdminUser, error)
 	GetAdminUserByUsername(ctx context.Context, username string) (model.AdminUser, error)
+	GetAdminUsersByIDs(ctx context.Context, ids []uint) ([]model.AdminUser, error)
 	AdminUserUpdate(ctx context.Context, m *model.AdminUser) error
+	UpdateAdminUserColumns(ctx context.Context, uid uint, updates map[string]interface{}) error
 	AdminUserCreate(ctx context.Context, m *model.AdminUser) error
 	AdminUserDelete(ctx context.Context, id uint) error
 
@@ -125,6 +127,14 @@ func (r *adminRepository) GetAdminUserByUsername(ctx context.Context, username s
 	return m, r.DB(ctx).Where("username = ?", username).First(&m).Error
 }
 
+func (r *adminRepository) GetAdminUsersByIDs(ctx context.Context, ids []uint) ([]model.AdminUser, error) {
+	var list []model.AdminUser
+	if len(ids) == 0 {
+		return list, nil
+	}
+	return list, r.DB(ctx).Where("id IN ?", ids).Find(&list).Error
+}
+
 func (r *adminRepository) GetAdminUsers(ctx context.Context, req *v1.GetAdminUsersRequest) ([]model.AdminUser, int64, error) {
 	var list []model.AdminUser
 	var total int64
@@ -153,6 +163,14 @@ func (r *adminRepository) GetAdminUsers(ctx context.Context, req *v1.GetAdminUse
 func (r *adminRepository) GetAdminUser(ctx context.Context, uid uint) (model.AdminUser, error) {
 	m := model.AdminUser{}
 	return m, r.DB(ctx).Where("id = ?", uid).First(&m).Error
+}
+
+// UpdateAdminUserColumns 按列更新管理员账号（用于安全设置、MFA 等字段）。
+func (r *adminRepository) UpdateAdminUserColumns(ctx context.Context, uid uint, updates map[string]interface{}) error {
+	if len(updates) == 0 {
+		return nil
+	}
+	return r.DB(ctx).Model(&model.AdminUser{}).Where("id = ?", uid).Updates(updates).Error
 }
 
 func (r *adminRepository) AdminUserUpdate(ctx context.Context, m *model.AdminUser) error {
@@ -223,10 +241,23 @@ func (r *adminRepository) UpdateRolePermission(ctx context.Context, role string,
 
 func (r *adminRepository) GetApiGroups(ctx context.Context) ([]string, error) {
 	res := make([]string, 0)
-	if err := r.DB(ctx).Model(&model.Api{}).Group("`group`").Pluck("`group`", &res).Error; err != nil {
+	// Group/Pluck 由 GORM 按方言自动引用标识符，不能传入已带引号的名称。
+	if err := r.DB(ctx).Model(&model.Api{}).Group("group").Pluck("group", &res).Error; err != nil {
 		return nil, err
 	}
 	return res, nil
+}
+
+// quoteIdentifier 按数据库方言引用包含保留字的列名。
+func (r *adminRepository) quoteIdentifier(name string) string {
+	switch r.db.Dialector.Name() {
+	case "mysql":
+		return "`" + name + "`"
+	case "sqlserver":
+		return "[" + name + "]"
+	default:
+		return `"` + name + `"`
+	}
 }
 
 func (r *adminRepository) GetApis(ctx context.Context, req *v1.GetApisRequest) ([]model.Api, int64, error) {
@@ -236,8 +267,9 @@ func (r *adminRepository) GetApis(ctx context.Context, req *v1.GetApisRequest) (
 	if req.Name != "" {
 		scope = scope.Where("name LIKE ?", "%"+req.Name+"%")
 	}
+	groupColumn := r.quoteIdentifier("group")
 	if req.Group != "" {
-		scope = scope.Where("`group` LIKE ?", "%"+req.Group+"%")
+		scope = scope.Where(groupColumn+" LIKE ?", "%"+req.Group+"%")
 	}
 	if req.Path != "" {
 		scope = scope.Where("path LIKE ?", "%"+req.Path+"%")
@@ -248,7 +280,7 @@ func (r *adminRepository) GetApis(ctx context.Context, req *v1.GetApisRequest) (
 	if err := scope.Count(&total).Error; err != nil {
 		return nil, total, err
 	}
-	if err := scope.Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Order("`group` ASC").Find(&list).Error; err != nil {
+	if err := scope.Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Order(groupColumn + " ASC").Find(&list).Error; err != nil {
 		return nil, total, err
 	}
 	return list, total, nil
