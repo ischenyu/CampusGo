@@ -1,4 +1,4 @@
-module github.com/ischenyu/campus-go
+module github.com/ischenyu/CampusGo
 
 go 1.27.0
 

@@ -3,7 +3,7 @@ package task
 import (
 	"context"
 
-	"github.com/ischenyu/campus-go/internal/service"
+	"github.com/ischenyu/CampusGo/internal/service"
 )
 
 type WeeklyReportTask interface {

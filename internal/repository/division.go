@@ -6,8 +6,8 @@ import (
 	"sort"
 
 	"gorm.io/gorm"
-	"github.com/ischenyu/campus-go/internal/model"
-	"github.com/ischenyu/campus-go/pkg/natural"
+	"github.com/ischenyu/CampusGo/internal/model"
+	"github.com/ischenyu/CampusGo/pkg/natural"
 )
 
 type DivisionRepository interface {

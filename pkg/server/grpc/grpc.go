@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"google.golang.org/grpc"
 	"net"
-	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/log"
 	"time"
 )
 

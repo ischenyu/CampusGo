@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/ischenyu/campus-go/internal/model"
+	"github.com/ischenyu/CampusGo/internal/model"
 )
 
 type StarterRepository interface {

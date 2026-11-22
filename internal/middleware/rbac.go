@@ -5,9 +5,9 @@ import (
 	"github.com/duke-git/lancet/v2/convertor"
 	"github.com/gin-gonic/gin"
 	"net/http"
-	v1 "github.com/ischenyu/campus-go/api/v1"
-	"github.com/ischenyu/campus-go/internal/model"
-	"github.com/ischenyu/campus-go/pkg/jwt"
+	v1 "github.com/ischenyu/CampusGo/api/v1"
+	"github.com/ischenyu/CampusGo/internal/model"
+	"github.com/ischenyu/CampusGo/pkg/jwt"
 )
 
 func AuthMiddleware(e *casbin.SyncedEnforcer) gin.HandlerFunc {

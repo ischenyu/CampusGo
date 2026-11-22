@@ -4,11 +4,11 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/log"
 
 	"go.uber.org/zap"
-	"github.com/ischenyu/campus-go/cmd/server/wire"
-	"github.com/ischenyu/campus-go/pkg/config"
+	"github.com/ischenyu/CampusGo/cmd/server/wire"
+	"github.com/ischenyu/CampusGo/pkg/config"
 )
 
 // @title           CampusGo API

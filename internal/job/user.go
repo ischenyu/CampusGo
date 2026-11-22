@@ -2,7 +2,7 @@ package job
 
 import (
 	"context"
-	"github.com/ischenyu/campus-go/internal/repository"
+	"github.com/ischenyu/CampusGo/internal/repository"
 )
 
 type UserJob interface {

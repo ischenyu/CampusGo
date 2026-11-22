@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	v1 "github.com/ischenyu/campus-go/api/v1"
-	"github.com/ischenyu/campus-go/internal/model"
-	"github.com/ischenyu/campus-go/internal/repository"
-	"github.com/ischenyu/campus-go/pkg/natural"
+	v1 "github.com/ischenyu/CampusGo/api/v1"
+	"github.com/ischenyu/CampusGo/internal/model"
+	"github.com/ischenyu/CampusGo/internal/repository"
+	"github.com/ischenyu/CampusGo/pkg/natural"
 )
 
 type WeeklyReportService interface {

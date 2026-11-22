@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ischenyu/campus-go/internal/model"
-	"github.com/ischenyu/campus-go/internal/repository"
+	"github.com/ischenyu/CampusGo/internal/model"
+	"github.com/ischenyu/CampusGo/internal/repository"
 )
 
 type StarterService interface {

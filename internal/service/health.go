@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	"github.com/ischenyu/campus-go/internal/repository"
+	"github.com/ischenyu/CampusGo/internal/repository"
 )
 
 type HealthService interface {

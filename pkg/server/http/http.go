@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"net/http"
-	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/log"
 	"time"
 )
 

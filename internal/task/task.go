@@ -1,10 +1,10 @@
 package task
 
 import (
-	"github.com/ischenyu/campus-go/internal/repository"
-	"github.com/ischenyu/campus-go/pkg/jwt"
-	"github.com/ischenyu/campus-go/pkg/log"
-	"github.com/ischenyu/campus-go/pkg/sid"
+	"github.com/ischenyu/CampusGo/internal/repository"
+	"github.com/ischenyu/CampusGo/pkg/jwt"
+	"github.com/ischenyu/CampusGo/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/sid"
 )
 
 type Task struct {

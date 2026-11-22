@@ -10,10 +10,10 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 	"net/http"
-	v1 "github.com/ischenyu/campus-go/api/v1"
-	"github.com/ischenyu/campus-go/internal/model"
-	"github.com/ischenyu/campus-go/pkg/log"
-	"github.com/ischenyu/campus-go/pkg/sid"
+	v1 "github.com/ischenyu/CampusGo/api/v1"
+	"github.com/ischenyu/CampusGo/internal/model"
+	"github.com/ischenyu/CampusGo/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/sid"
 	"os"
 )
 

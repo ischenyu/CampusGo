@@ -7,7 +7,7 @@ import (
 	"github.com/casbin/casbin/v2"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
-	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/log"
 )
 
 // RunBootstrap 在服务启动时同步表结构与缺失的默认菜单/接口/角色权限（幂等、非破坏性）。

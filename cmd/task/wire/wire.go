@@ -6,14 +6,14 @@ package wire
 import (
 	"github.com/google/wire"
 	"github.com/spf13/viper"
-	"github.com/ischenyu/campus-go/internal/repository"
-	"github.com/ischenyu/campus-go/internal/server"
-	"github.com/ischenyu/campus-go/internal/service"
-	"github.com/ischenyu/campus-go/internal/task"
-	"github.com/ischenyu/campus-go/pkg/app"
-	"github.com/ischenyu/campus-go/pkg/jwt"
-	"github.com/ischenyu/campus-go/pkg/log"
-	"github.com/ischenyu/campus-go/pkg/sid"
+	"github.com/ischenyu/CampusGo/internal/repository"
+	"github.com/ischenyu/CampusGo/internal/server"
+	"github.com/ischenyu/CampusGo/internal/service"
+	"github.com/ischenyu/CampusGo/internal/task"
+	"github.com/ischenyu/CampusGo/pkg/app"
+	"github.com/ischenyu/CampusGo/pkg/jwt"
+	"github.com/ischenyu/CampusGo/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/sid"
 )
 
 var repositorySet = wire.NewSet(

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/spf13/viper"
-	v1 "github.com/ischenyu/campus-go/api/v1"
+	v1 "github.com/ischenyu/CampusGo/api/v1"
 )
 
 func newTestCaptchaService(enabled bool) (*captchaService, CaptchaService) {

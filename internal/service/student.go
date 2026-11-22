@@ -9,9 +9,9 @@ import (
 
 	"github.com/xuri/excelize/v2"
 	"gorm.io/gorm"
-	v1 "github.com/ischenyu/campus-go/api/v1"
-	"github.com/ischenyu/campus-go/internal/model"
-	"github.com/ischenyu/campus-go/internal/repository"
+	v1 "github.com/ischenyu/CampusGo/api/v1"
+	"github.com/ischenyu/CampusGo/internal/model"
+	"github.com/ischenyu/CampusGo/internal/repository"
 )
 
 const (

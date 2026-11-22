@@ -2,7 +2,7 @@ package repository
 
 import (
 	"context"
-	"github.com/ischenyu/campus-go/internal/model"
+	"github.com/ischenyu/CampusGo/internal/model"
 )
 
 type UserRepository interface {

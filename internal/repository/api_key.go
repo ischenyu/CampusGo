@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"github.com/ischenyu/campus-go/internal/model"
+	"github.com/ischenyu/CampusGo/internal/model"
 )
 
 // HashApiKey 计算 API 密钥的 SHA-256 摘要，数据库中只保存摘要。

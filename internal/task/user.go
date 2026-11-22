@@ -2,7 +2,7 @@ package task
 
 import (
 	"context"
-	"github.com/ischenyu/campus-go/internal/repository"
+	"github.com/ischenyu/CampusGo/internal/repository"
 )
 
 type UserTask interface {

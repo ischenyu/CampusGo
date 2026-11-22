@@ -12,11 +12,11 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
-	v1 "github.com/ischenyu/campus-go/api/v1"
-	"github.com/ischenyu/campus-go/internal/model"
-	"github.com/ischenyu/campus-go/internal/repository"
-	"github.com/ischenyu/campus-go/pkg/jwt"
-	"github.com/ischenyu/campus-go/pkg/totp"
+	v1 "github.com/ischenyu/CampusGo/api/v1"
+	"github.com/ischenyu/CampusGo/internal/model"
+	"github.com/ischenyu/CampusGo/internal/repository"
+	"github.com/ischenyu/CampusGo/pkg/jwt"
+	"github.com/ischenyu/CampusGo/pkg/totp"
 )
 
 // LoginResult 登录结果：可能直接返回令牌，也可能要求两步验证。

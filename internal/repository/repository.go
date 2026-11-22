@@ -12,8 +12,8 @@ import (
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"github.com/ischenyu/campus-go/pkg/log"
-	"github.com/ischenyu/campus-go/pkg/zapgorm2"
+	"github.com/ischenyu/CampusGo/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/zapgorm2"
 	"time"
 )
 

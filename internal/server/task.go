@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-co-op/gocron"
 	"go.uber.org/zap"
-	"github.com/ischenyu/campus-go/internal/task"
-	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/CampusGo/internal/task"
+	"github.com/ischenyu/CampusGo/pkg/log"
 )
 
 type TaskServer struct {

@@ -2,8 +2,8 @@ package server
 
 import (
 	"context"
-	"github.com/ischenyu/campus-go/internal/job"
-	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/CampusGo/internal/job"
+	"github.com/ischenyu/CampusGo/pkg/log"
 )
 
 type JobServer struct {

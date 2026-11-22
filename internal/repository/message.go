@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"gorm.io/gorm"
-	"github.com/ischenyu/campus-go/internal/model"
+	"github.com/ischenyu/CampusGo/internal/model"
 )
 
 type MessageRepository interface {

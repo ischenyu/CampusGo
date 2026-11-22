@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	v1 "github.com/ischenyu/campus-go/api/v1"
-	"github.com/ischenyu/campus-go/internal/model"
+	v1 "github.com/ischenyu/CampusGo/api/v1"
+	"github.com/ischenyu/CampusGo/internal/model"
 )
 
 type PinCodeRepository interface {

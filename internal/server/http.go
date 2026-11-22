@@ -13,14 +13,14 @@ import (
 	"github.com/spf13/viper"
 	swaggerfiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
-	"github.com/ischenyu/campus-go/docs"
-	"github.com/ischenyu/campus-go/internal/handler"
-	"github.com/ischenyu/campus-go/internal/middleware"
-	"github.com/ischenyu/campus-go/internal/repository"
-	"github.com/ischenyu/campus-go/pkg/jwt"
-	"github.com/ischenyu/campus-go/pkg/log"
-	"github.com/ischenyu/campus-go/pkg/server/http"
-	"github.com/ischenyu/campus-go/web"
+	"github.com/ischenyu/CampusGo/docs"
+	"github.com/ischenyu/CampusGo/internal/handler"
+	"github.com/ischenyu/CampusGo/internal/middleware"
+	"github.com/ischenyu/CampusGo/internal/repository"
+	"github.com/ischenyu/CampusGo/pkg/jwt"
+	"github.com/ischenyu/CampusGo/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/server/http"
+	"github.com/ischenyu/CampusGo/web"
 )
 
 func NewHTTPServer(

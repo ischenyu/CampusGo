@@ -2,8 +2,8 @@ package handler
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/ischenyu/campus-go/pkg/jwt"
-	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/jwt"
+	"github.com/ischenyu/CampusGo/pkg/log"
 )
 
 type Handler struct {

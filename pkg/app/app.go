@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 	"log"
-	"github.com/ischenyu/campus-go/pkg/server"
+	"github.com/ischenyu/CampusGo/pkg/server"
 	"os"
 	"os/signal"
 	"syscall"

@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/spf13/viper"
-	"github.com/ischenyu/campus-go/internal/repository"
-	"github.com/ischenyu/campus-go/internal/server"
-	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/CampusGo/internal/repository"
+	"github.com/ischenyu/CampusGo/internal/server"
+	"github.com/ischenyu/CampusGo/pkg/log"
 )
 
 // NewBootstrap 服务启动前同步数据库表结构与缺失的默认菜单/接口/权限。

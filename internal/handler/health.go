@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/ischenyu/campus-go/internal/service"
+	"github.com/ischenyu/CampusGo/internal/service"
 )
 
 type HealthHandler struct {

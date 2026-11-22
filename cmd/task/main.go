@@ -3,9 +3,9 @@ package main
 import (
 	"context"
 	"flag"
-	"github.com/ischenyu/campus-go/cmd/task/wire"
-	"github.com/ischenyu/campus-go/pkg/config"
-	"github.com/ischenyu/campus-go/pkg/log"
+	"github.com/ischenyu/CampusGo/cmd/task/wire"
+	"github.com/ischenyu/CampusGo/pkg/config"
+	"github.com/ischenyu/CampusGo/pkg/log"
 )
 
 func main() {
