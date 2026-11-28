@@ -411,7 +411,14 @@ No Go entrypoint found. Expected one of: main.go, cmd/api/main.go, cmd/server/ma
    git commit -m "fix: track Go server packages for Vercel"
    git push
    ```
-   然后确认 `git ls-files cmd/server internal/server pkg/server` 有输出，再在 Vercel 重新部署。
+   如果这些目录在磁盘上也不存在，请从原始 CampusGo 项目复制 `cmd/server`、`internal/server`、`pkg/server` 三个目录（它们都是后端必需代码）。
+   然后确认 `git ls-files cmd/server internal/server pkg/server` 有输出。
+4. **确认 `vercel.json` 已提交**：
+   ```bash
+   git ls-files vercel.json
+   ```
+   该文件负责“先构建前端、再编译 Go 服务”；如果缺失，Vercel 会直接执行 `go build`，而 `web/dist` 尚未生成，仍会失败。
+5. 在 Vercel 重新部署。
 
 > 说明：`.gitignore` 的 `server` 规则本意是忽略根目录编译出的 `server` 二进制，但在新建仓库时会把 `cmd/server`、`internal/server`、`pkg/server` 一并忽略，这是本次构建失败的原因。现已锚定为 `/server`、`/main`、`/bin/`、`/release/`。
 
