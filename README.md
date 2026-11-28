@@ -422,6 +422,26 @@ No Go entrypoint found. Expected one of: main.go, cmd/api/main.go, cmd/server/ma
 
 > 说明：`.gitignore` 的 `server` 规则本意是忽略根目录编译出的 `server` 二进制，但在新建仓库时会把 `cmd/server`、`internal/server`、`pkg/server` 一并忽略，这是本次构建失败的原因。现已锚定为 `/server`、`/main`、`/bin/`、`/release/`。
 
+### 常见问题：`error obtaining VCS status: exit status 128`
+
+Vercel 会根据 `.vercelignore` 删除 `.git` 内容，而 Go 默认会把 VCS 信息写入二进制；当 `.git` 不完整时会报：
+
+```text
+error obtaining VCS status: exit status 128
+	Use -buildvcs=false to disable VCS stamping.
+```
+
+项目的 `vercel.json` 已在 `go build` 中加入 `-buildvcs=false`，可避免该问题。如果部署仓库仍报此错，请确认其 `vercel.json` 的 `buildCommand` 包含该参数：
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "go",
+  "buildCommand": "cd web && HUSKY=0 npm ci --include=dev --no-audit --no-fund && npm run build && cd .. && CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags \"-s -w\" -o \"${VERCEL_OUTPUT_FILE:-server}\" ./cmd/server"
+}
+```
+
+
 ## GitHub Actions 自动发布
 
 仓库内置 `.github/workflows/release.yml`，自动构建 **Linux / Windows / macOS** 可执行文件并发布 Release：
