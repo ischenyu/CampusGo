@@ -53,3 +53,7 @@ log:
   max_age: 7
   max_size: 1024
   compress: true
+
+# 启动时自动补齐表结构与默认数据（幂等）；确认数据库初始化完成后可设为 false 以加快启动。
+bootstrap:
+  enabled: true

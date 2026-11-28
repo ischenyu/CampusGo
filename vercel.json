@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "go",
+  "buildCommand": "cd web && HUSKY=0 npm ci --include=dev --no-audit --no-fund && npm run build && cd .. && CGO_ENABLED=0 go build -trimpath -ldflags \"-s -w\" -o \"${VERCEL_OUTPUT_FILE:-server}\" ./cmd/server",
+  "regions": ["sin1"]
+}

@@ -2,6 +2,7 @@
 
 CampusGo 是一个基于 [go-nunu](https://github.com/go-nunu/nunu) 开发的开源学生管理系统，采用 **Gin + Casbin（RBAC）+ Vue3 + AntDesignVue + AntdvPro** 技术栈。
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fischenyu%2FCampusGo&env=JWT_SECRET,DATABASE_URL,ADMIN_PASSWORD&envDescription=JWT_SECRET%20and%20DATABASE_URL%20are%20required%3B%20see%20README%20for%20details&envLink=https%3A%2F%2Fgithub.com%2Fischenyu%2FCampusGo%23%E9%83%A8%E7%BD%B2%E5%88%B0-vercel)
 
 ## 要求
 要运行项目，您需要在系统上安装以下软件：
@@ -65,6 +66,7 @@ go run cmd/server/main.go
 - **学生周报任务**：内置每周任务（每周一 08:00，服务启动时补齐上次缺失报告）自动汇总晚自习出勤与扣分生成学生周报，支持手工生成、查看与一键复制。
 - **数据总览**：仪表盘「数据总览」展示真实学生统计与服务器运行状态（CPU、内存、磁盘、进程、网络）。
 - **APIGo 能力整合**：消息、卡密、客户端记录、IP 归属地、随机图片、系统信息、健康检查、Prometheus 指标等。
+- **Vercel 部署**：检测到 Vercel 运行环境时自动改用环境变量配置（JWT、数据库、日志等），监听平台注入的 `PORT`，内置前端与后端一键部署。
 
 > APIGo 功能与接口的完整对照说明见 [docs/APIGO_MIGRATION.md](docs/APIGO_MIGRATION.md)。
 
@@ -308,6 +310,82 @@ curl -H "X-API-Key: nunu_xxxxxxxxxxxx" http://127.0.0.1:8000/v1/menus
    # 方式二：重新执行初始化迁移（会重建账号、角色、菜单、API、班级分配）
    go run cmd/migration/main.go -conf config/prod.yml
    ```
+
+## 部署到 Vercel
+
+项目已内置 Vercel 部署支持：Vercel 会识别根目录的 `go.mod` 与 `cmd/server/main.go`，以 Go HTTP 服务方式启动。程序检测到 `VERCEL` 环境变量后，会**自动改为从环境变量读取配置**（不再读取 `config/*.yml`），并监听平台注入的 `PORT`。
+
+> 仓库根目录的 `vercel.json` 已配置 `"framework": "go"`。构建时会先构建 `web/` 前端，再编译 Go 服务，前端静态资源通过 `go:embed` 打入二进制，因此不需要单独部署前端。
+
+也可以直接点击上方的 **Deploy with Vercel** 按钮，按提示填写 `JWT_SECRET`、`DATABASE_URL` 等环境变量后部署。
+
+### 1. 准备数据库（生产环境必需）
+
+Vercel 的运行目录不可持久化，实例重启后 SQLite 数据会丢失。生产环境请使用托管数据库：
+
+- PostgreSQL（推荐）：Vercel Postgres、Neon、Supabase 等；
+- MySQL：通过 `DB_DRIVER=mysql` + `DB_DSN` 配置。
+
+### 2. 导入项目
+
+在 Vercel Dashboard → **Add New → Project** 导入本仓库即可。框架会自动识别为 Go（若项目设置中曾手动指定过其他框架，请改为 Go 或保持默认由 `vercel.json` 生效）；不要修改 Root Directory 或 Build Command（`vercel.json` 已处理）。
+
+### 3. 配置环境变量
+
+在 Vercel 项目 **Settings → Environment Variables** 中至少配置：
+
+| 变量 | 必填 | 说明 |
+| --- | --- | --- |
+| `JWT_SECRET` | 是 | 登录令牌签名密钥，使用足够长的随机字符串，例如 `openssl rand -hex 32` |
+| `DATABASE_URL` | 生产环境是 | PostgreSQL 连接串。也兼容 `POSTGRES_URL`、`POSTGRES_PRISMA_URL`、`POSTGRES_URL_NON_POOLING`、`DB_DSN`；使用 Vercel Postgres 集成时会自动注入 `POSTGRES_URL`，程序优先使用池化连接 |
+| `ADMIN_PASSWORD` | 否 | 首次部署时 `admin` / `user` 账号的初始密码，不设置则为 `123456`，登录后请立即修改 |
+| `BOOTSTRAP_ENABLED` | 否 | 启动时自动补表、补默认菜单/权限与初始账号，默认 `true`；数据库初始化完成后可设为 `false` 加快冷启动 |
+| `APP_CONF` | 否 | 设为 `env` 可强制使用环境变量模式；通常无需设置，程序检测到 Vercel 会自动切换 |
+| `CAPTCHA_ENABLED` | 否 | 是否启用登录行为验证码，默认 `true`。验证码保存在进程内存，多实例下如遇偶发校验失败可设为 `false` |
+| `DB_DRIVER` / `DB_DSN` | 否 | 手动指定数据库驱动与 DSN，优先级高于 `DATABASE_URL` |
+| `DB_MAX_OPEN_CONNS` / `DB_MAX_IDLE_CONNS` | 否 | 连接池大小；Vercel 默认 `5` / `2` |
+| `LOG_LEVEL` / `LOG_ENCODING` / `LOG_FILE` | 否 | 日志配置；Vercel 上默认输出 JSON 到 `/tmp/campusgo/logs/server.log` |
+| `TZ` | 否 | 容器时区；Vercel 默认 UTC，国内部署建议设为 `Asia/Shanghai`（影响周报定时任务与日期统计） |
+| `S3_*` / `GEOIP_MMDB_PATH` | 否 | 可选能力，按需配置 |
+
+完整的变量列表与示例见仓库根目录的 [`.env.example`](.env.example)。
+
+> 生产环境（`VERCEL_ENV=production`）若没有配置持久化数据库，程序会拒绝启动并给出提示；仅用于演示时可设置 `ALLOW_EPHEMERAL_DB=1` 使用 `/tmp` 下的临时 SQLite（重启后数据丢失）。
+
+### 4. 首次部署
+
+首次启动（冷启动）会自动执行幂等初始化：建表、补齐默认菜单/接口/RBAC 权限，并在账号不存在时创建默认账号。
+
+- 默认账号：`admin` / `ADMIN_PASSWORD`（未设置则为 `123456`）；
+- 普通账号：`user` / 同上；
+- 登录后请立即在「个人设置」修改密码。
+
+初始化完成后，如需加快冷启动，可将 `BOOTSTRAP_ENABLED=false`（新增菜单/接口的升级仍需临时开启或执行迁移）。
+
+### 5. 本地验证 Vercel 模式
+
+无需连接 Vercel 也能在本地验证环境变量模式：
+
+```bash
+cp .env.example .env.local      # 填写 JWT_SECRET、DATABASE_URL 等
+set -a && source .env.local && set +a   # 或手动 export
+
+APP_CONF=env VERCEL=1 PORT=8000 go run ./cmd/server
+```
+
+`APP_CONF=env` 表示强制从环境变量读取配置；`VERCEL=1` 用于模拟 Vercel 的端口/主机/日志路径处理。
+
+只使用临时 SQLite 快速验证时，可注释掉 `DATABASE_URL` 并设置 `ALLOW_EPHEMERAL_DB=1`（或 `APP_ENV=preview`）；生产环境不要这样使用。
+
+### 6. 注意事项
+
+- **数据持久化**：不要把 Vercel 的 `/tmp` SQLite 用于生产数据；请配置 `DATABASE_URL`。
+- **日志**：Vercel 运行目录只读，日志自动写入 `/tmp/campusgo/logs/`；也可通过 `LOG_FILE` 指定其他可写路径。
+- **缓存/实例**：登录验证码、每周周报定时任务依赖单进程内存/常驻进程，在 Vercel 多实例或休眠场景下可能不稳定；可在页面手动生成周报，必要时关闭验证码。
+- **GeoIP**：Vercel 默认只部署编译后的二进制，`data/GeoLite2-City.mmdb` 不会自动包含；如确需该能力，请在 `vercel.json` 中配置 `includeFiles` 将文件打包，或改用外部 IP 归属地接口。
+- **首次构建**：Vercel 构建会执行 `npm ci` 与前端打包，首次部署耗时较长，属正常现象。
+- **请求体大小**：Vercel 对函数请求体有大小限制（约 4.5MB），批量导入 Excel 时请控制文件大小。
+- **系统环境变量**：Vercel 的 `VERCEL` / `VERCEL_ENV` 需要在项目设置中开启 System Environment Variables 才会注入。即使未开启，程序在找不到 `config/*.yml` 时也会自动回退到环境变量模式；也可显式设置 `APP_CONF=env` 强制启用。
 
 ## GitHub Actions 自动发布
 

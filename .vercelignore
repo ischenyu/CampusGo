@@ -1,0 +1,26 @@
+# Vercel 部署时由 vercel.json 的 buildCommand 重新构建前端，无需上传本地产物
+/web/dist
+/web/node_modules
+/web/.output
+/web/.vercel
+# 只保留 npm 的 package-lock.json，避免构建工具误判包管理器
+/web/yarn.lock
+/web/pnpm-lock.yaml
+
+# 本地数据库与日志
+/storage
+
+# 本地配置文件：Vercel 使用环境变量（见 .env.example / README）
+/config
+
+# 其他无需上传到构建环境的内容
+/.git
+/.github
+/.vercel
+/release
+# 本地环境变量文件，绝不能上传
+/.env
+/.env.local
+/.env.*.local
+# 仓库根目录的空 lockfile，避免被误判为 Node 项目；web/ 下的 package-lock.json 仍需保留
+/package-lock.json

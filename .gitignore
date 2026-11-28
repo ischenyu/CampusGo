@@ -5,6 +5,14 @@ deploy/docker-compose/conf
 deploy/docker-compose/data
 web/dist
 
+# Vercel
+.vercel
+
+# Local env files (keep .env.example)
+.env
+.env.local
+.env.*.local
+
 # GitHub Actions release build output
 release/
 main

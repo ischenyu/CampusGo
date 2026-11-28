@@ -5,16 +5,19 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"os"
+	"strings"
+
 	"github.com/casbin/casbin/v2"
+	v1 "github.com/ischenyu/CampusGo/api/v1"
+	"github.com/ischenyu/CampusGo/internal/model"
+	"github.com/ischenyu/CampusGo/pkg/config"
+	"github.com/ischenyu/CampusGo/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/sid"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
-	"net/http"
-	v1 "github.com/ischenyu/CampusGo/api/v1"
-	"github.com/ischenyu/CampusGo/internal/model"
-	"github.com/ischenyu/CampusGo/pkg/log"
-	"github.com/ischenyu/CampusGo/pkg/sid"
-	"os"
 )
 
 type MigrateServer struct {
@@ -158,10 +161,8 @@ func (m *MigrateServer) resetPostgresSequences() {
 
 // ensureAdminUser 仅在账号不存在时创建默认账号，不会覆盖已有用户的密码或资料。
 func (m *MigrateServer) ensureAdminUser(ctx context.Context) error {
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte("123456"), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
+	password := defaultSeedPassword()
+	var hashedPassword []byte
 	defaults := []model.AdminUser{
 		{Model: gorm.Model{ID: 1}, Username: "admin", Nickname: "Admin"},
 		{Model: gorm.Model{ID: 2}, Username: "user", Nickname: "运营人员"},
@@ -174,14 +175,36 @@ func (m *MigrateServer) ensureAdminUser(ctx context.Context) error {
 		if count > 0 {
 			continue
 		}
+		// 仅在确实需要创建账号时才做 bcrypt，避免每次冷启动重复计算。
+		if hashedPassword == nil {
+			hashed, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+			if err != nil {
+				return err
+			}
+			hashedPassword = hashed
+		}
 		defaults[i].Password = string(hashedPassword)
 		if err := m.db.Create(&defaults[i]).Error; err != nil {
 			return err
 		}
 		m.log.Info("create default admin user", zap.String("username", defaults[i].Username))
+		if defaults[i].Username == "admin" && password == "123456" && config.IsVercel() {
+			m.log.Warn("default admin password is 123456, set ADMIN_PASSWORD before first deploy or change it immediately after login")
+		}
 	}
 	return nil
 }
+
+// defaultSeedPassword 允许通过环境变量指定首次部署时的默认账号密码。
+func defaultSeedPassword() string {
+	for _, key := range []string{"ADMIN_PASSWORD", "CAMPUSGO_DEFAULT_PASSWORD"} {
+		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+			return value
+		}
+	}
+	return "123456"
+}
+
 func (m *MigrateServer) ensureRBAC(ctx context.Context) error {
 	// 只补齐缺失的角色与默认权限，不清空策略、不覆盖用户已调整的权限。
 	roles := []model.Role{

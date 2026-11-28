@@ -3,18 +3,22 @@ package repository
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
 	"github.com/casbin/casbin/v2"
 	"github.com/casbin/casbin/v2/model"
 	gormadapter "github.com/casbin/gorm-adapter/v3"
 	"github.com/glebarez/sqlite"
+	"github.com/ischenyu/CampusGo/pkg/log"
+	"github.com/ischenyu/CampusGo/pkg/zapgorm2"
 	"github.com/redis/go-redis/v9"
 	"github.com/spf13/viper"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"github.com/ischenyu/CampusGo/pkg/log"
-	"github.com/ischenyu/CampusGo/pkg/zapgorm2"
-	"time"
 )
 
 const ctxTxKey = "TxKey"
@@ -89,6 +93,7 @@ func NewDB(conf *viper.Viper, l *log.Logger) *gorm.DB {
 			PreferSimpleProtocol: true, // disables implicit prepared statement usage
 		}), &gorm.Config{})
 	case "sqlite":
+		ensureSQLiteDir(dsn)
 		db, err = gorm.Open(sqlite.Open(dsn), &gorm.Config{})
 	default:
 		panic("unknown db driver")
@@ -96,17 +101,62 @@ func NewDB(conf *viper.Viper, l *log.Logger) *gorm.DB {
 	if err != nil {
 		panic(err)
 	}
-	db = db.Debug()
+	// 默认保持历史行为（输出 SQL）；Vercel 等环境通过 DB_DEBUG=false 关闭，避免日志过多。
+	if debug, ok := configBool(conf, "data.db.user.debug"); !ok || debug {
+		db = db.Debug()
+	}
 
-	// Connection Pool config
+	// Connection Pool config（Vercel 上通过环境变量调小，避免多实例耗尽数据库连接）
 	sqlDB, err := db.DB()
 	if err != nil {
 		panic(err)
 	}
-	sqlDB.SetMaxIdleConns(10)
-	sqlDB.SetMaxOpenConns(100)
-	sqlDB.SetConnMaxLifetime(time.Hour)
+	maxIdleConns := conf.GetInt("data.db.user.max_idle_conns")
+	if maxIdleConns <= 0 {
+		maxIdleConns = 10
+	}
+	maxOpenConns := conf.GetInt("data.db.user.max_open_conns")
+	if maxOpenConns <= 0 {
+		maxOpenConns = 100
+	}
+	connMaxLifetime := conf.GetDuration("data.db.user.conn_max_lifetime")
+	if connMaxLifetime <= 0 {
+		connMaxLifetime = time.Hour
+	}
+	sqlDB.SetMaxIdleConns(maxIdleConns)
+	sqlDB.SetMaxOpenConns(maxOpenConns)
+	sqlDB.SetConnMaxLifetime(connMaxLifetime)
 	return db
+}
+
+func configBool(conf *viper.Viper, key string) (bool, bool) {
+	if conf == nil || !conf.IsSet(key) {
+		return false, false
+	}
+	return conf.GetBool(key), true
+}
+
+// ensureSQLiteDir 确保 SQLite 数据库文件所在目录存在。
+// Vercel 上默认数据库位于 /tmp/campusgo/，本地相对路径（如 storage/）同样适用。
+func ensureSQLiteDir(dsn string) {
+	path := strings.TrimSpace(dsn)
+	if strings.HasPrefix(path, "file:") {
+		path = strings.TrimPrefix(path, "file:")
+	}
+	if idx := strings.IndexByte(path, '?'); idx >= 0 {
+		path = path[:idx]
+	}
+	if path == "" || path == ":memory:" || strings.Contains(path, "mode=memory") {
+		return
+	}
+	dir := filepath.Dir(path)
+	if dir == "" || dir == "." {
+		return
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		// 目录创建失败时交给 SQLite 驱动返回更具体的错误。
+		_, _ = os.Stderr.WriteString("create sqlite directory failed: " + err.Error() + "\n")
+	}
 }
 func NewCasbinEnforcer(conf *viper.Viper, l *log.Logger, db *gorm.DB) *casbin.SyncedEnforcer {
 	a, _ := gormadapter.NewAdapterByDB(db)

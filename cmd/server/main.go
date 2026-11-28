@@ -4,11 +4,13 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"github.com/ischenyu/CampusGo/pkg/log"
+	// 内嵌时区数据库，保证 Vercel 等精简容器在设置 TZ=Asia/Shanghai 时可用。
+	_ "time/tzdata"
 
-	"go.uber.org/zap"
 	"github.com/ischenyu/CampusGo/cmd/server/wire"
 	"github.com/ischenyu/CampusGo/pkg/config"
+	"github.com/ischenyu/CampusGo/pkg/log"
+	"go.uber.org/zap"
 )
 
 // @title           CampusGo API
@@ -32,9 +34,25 @@ func main() {
 	conf := config.NewConfig(*envConf)
 
 	logger := log.NewLog(conf)
+	if err := config.ValidateVercel(conf); err != nil {
+		logger.Fatal("invalid deployment configuration", zap.Error(err))
+	}
+	if conf.GetString("config.source") == "env" {
+		logger.Info("configuration loaded from environment",
+			zap.Bool("vercel", config.IsVercel()),
+			zap.String("env", conf.GetString("env")),
+			zap.String("db_driver", conf.GetString("data.db.user.driver")),
+			zap.Int("port", conf.GetInt("http.port")),
+		)
+	}
 	// 启动前同步表结构与默认菜单/接口/权限（幂等、不覆盖数据），确保新增页面（如学部管理）部署后自动可用。
-	if err := wire.NewBootstrap(conf, logger); err != nil {
-		logger.Error("bootstrap sync failed", zap.Error(err))
+	// 首次 Vercel 部署依赖这里建表并创建默认管理员；确认初始化完成后可用 BOOTSTRAP_ENABLED=false 关闭。
+	if !conf.IsSet("bootstrap.enabled") || conf.GetBool("bootstrap.enabled") {
+		if err := wire.NewBootstrap(conf, logger); err != nil {
+			logger.Error("bootstrap sync failed", zap.Error(err))
+		}
+	} else {
+		logger.Info("bootstrap sync skipped (bootstrap.enabled=false)")
 	}
 
 	app, cleanup, err := wire.NewWire(conf, logger)

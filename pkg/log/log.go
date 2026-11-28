@@ -2,13 +2,15 @@ package log
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"time"
+
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"gopkg.in/natefinch/lumberjack.v2"
-	"os"
-	"time"
 )
 
 const ctxLoggerKey = "zapLogger"
@@ -21,6 +23,13 @@ func NewLog(conf *viper.Viper) *Logger {
 	// log address "out.log" User-defined
 	lp := conf.GetString("log.log_file_name")
 	lv := conf.GetString("log.log_level")
+	// Vercel 等只读运行环境中日志目录位于 /tmp，首次写入前先确保目录存在。
+	if dir := filepath.Dir(lp); dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			// 目录创建失败时仍保留 stdout 输出，避免服务因日志目录不可写而无法启动。
+			_, _ = os.Stderr.WriteString("create log directory failed: " + err.Error() + "\n")
+		}
+	}
 	var level zapcore.Level
 	//debug<info<warn<error<fatal<panic
 	switch lv {

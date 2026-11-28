@@ -9,10 +9,6 @@ import (
 	"github.com/didip/tollbooth_gin"
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/spf13/viper"
-	swaggerfiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
 	"github.com/ischenyu/CampusGo/docs"
 	"github.com/ischenyu/CampusGo/internal/handler"
 	"github.com/ischenyu/CampusGo/internal/middleware"
@@ -21,6 +17,10 @@ import (
 	"github.com/ischenyu/CampusGo/pkg/log"
 	"github.com/ischenyu/CampusGo/pkg/server/http"
 	"github.com/ischenyu/CampusGo/web"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/spf13/viper"
+	swaggerfiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 func NewHTTPServer(
@@ -45,7 +45,11 @@ func NewHTTPServer(
 	toolsHandler *handler.ToolsHandler,
 	healthHandler *handler.HealthHandler,
 ) *http.Server {
-	gin.SetMode(gin.DebugMode)
+	if conf.GetString("env") == "prod" {
+		gin.SetMode(gin.ReleaseMode)
+	} else {
+		gin.SetMode(gin.DebugMode)
+	}
 	s := http.NewServer(
 		gin.Default(),
 		logger,
