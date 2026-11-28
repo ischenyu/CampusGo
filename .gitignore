@@ -13,7 +13,9 @@ web/dist
 .env.local
 .env.*.local
 
-# GitHub Actions release build output
-release/
-main
-server
+# Build output (anchor to repo root; do NOT use bare `server`, it also matches
+# cmd/server, internal/server and pkg/server in a freshly initialized repo)
+/release/
+/bin/
+/main
+/server

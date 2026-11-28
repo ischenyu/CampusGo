@@ -328,7 +328,7 @@ Vercel 的运行目录不可持久化，实例重启后 SQLite 数据会丢失�
 
 ### 2. 导入项目
 
-在 Vercel Dashboard → **Add New → Project** 导入本仓库即可。框架会自动识别为 Go（若项目设置中曾手动指定过其他框架，请改为 Go 或保持默认由 `vercel.json` 生效）；不要修改 Root Directory 或 Build Command（`vercel.json` 已处理）。
+在 Vercel Dashboard → **Add New → Project** 导入本仓库即可。框架会自动识别为 Go（若项目设置中曾手动指定过其他框架，请改为 Go 或保持默认由 `vercel.json` 生效）；**Root Directory 必须保持仓库根目录**（不要填 `web`），Build Command 也不要手动覆盖（`vercel.json` 已处理）。
 
 ### 3. 配置环境变量
 
@@ -386,6 +386,34 @@ APP_CONF=env VERCEL=1 PORT=8000 go run ./cmd/server
 - **首次构建**：Vercel 构建会执行 `npm ci` 与前端打包，首次部署耗时较长，属正常现象。
 - **请求体大小**：Vercel 对函数请求体有大小限制（约 4.5MB），批量导入 Excel 时请控制文件大小。
 - **系统环境变量**：Vercel 的 `VERCEL` / `VERCEL_ENV` 需要在项目设置中开启 System Environment Variables 才会注入。即使未开启，程序在找不到 `config/*.yml` 时也会自动回退到环境变量模式；也可显式设置 `APP_CONF=env` 强制启用。
+
+### 常见问题：`No Go entrypoint found`
+
+如果 Vercel 构建报：
+
+```text
+No Go entrypoint found. Expected one of: main.go, cmd/api/main.go, cmd/server/main.go
+```
+
+请按顺序检查：
+
+1. **Root Directory 是否为仓库根目录**：Vercel 项目设置中的 Root Directory 必须为空或 `/`，不要设置为 `web`。
+2. **Go 服务目录是否真的被提交**：
+   ```bash
+   git ls-files cmd/server internal/server pkg/server
+   ```
+   正常应能看到 `cmd/server/main.go`、`internal/server/*.go`、`pkg/server/*.go`。如果输出为空，说明这些目录被旧版 `.gitignore` 的 `server` 规则误忽略了（该规则会匹配任意层级的 `server` 目录，而不只是根目录的编译产物）。
+3. **修复 `.gitignore` 并重新加入文件**：
+   本项目已将规则从 `server` 改为 `/server`，并补充 `/bin/`。在你的部署仓库根目录执行：
+   ```bash
+   git add .gitignore
+   git add -f cmd/server internal/server pkg/server
+   git commit -m "fix: track Go server packages for Vercel"
+   git push
+   ```
+   然后确认 `git ls-files cmd/server internal/server pkg/server` 有输出，再在 Vercel 重新部署。
+
+> 说明：`.gitignore` 的 `server` 规则本意是忽略根目录编译出的 `server` 二进制，但在新建仓库时会把 `cmd/server`、`internal/server`、`pkg/server` 一并忽略，这是本次构建失败的原因。现已锚定为 `/server`、`/main`、`/bin/`、`/release/`。
 
 ## GitHub Actions 自动发布
 
