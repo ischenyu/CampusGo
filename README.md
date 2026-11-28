@@ -346,6 +346,7 @@ Vercel 的运行目录不可持久化，实例重启后 SQLite 数据会丢失�
 | `DB_MAX_OPEN_CONNS` / `DB_MAX_IDLE_CONNS` | 否 | 连接池大小；Vercel 默认 `5` / `2` |
 | `LOG_LEVEL` / `LOG_ENCODING` / `LOG_FILE` | 否 | 日志配置；Vercel 上默认输出 JSON 到 `/tmp/campusgo/logs/server.log` |
 | `TZ` | 否 | 容器时区；Vercel 默认 UTC，国内部署建议设为 `Asia/Shanghai`（影响周报定时任务与日期统计） |
+| `SONYFLAKE_MACHINE_ID` | 否 | sonyflake 实例 ID（0–65535）；Vercel 无私有 IP 时默认随机生成，一般无需设置 |
 | `S3_*` / `GEOIP_MMDB_PATH` | 否 | 可选能力，按需配置 |
 
 完整的变量列表与示例见仓库根目录的 [`.env.example`](.env.example)。
@@ -421,6 +422,10 @@ No Go entrypoint found. Expected one of: main.go, cmd/api/main.go, cmd/server/ma
 5. 在 Vercel 重新部署。
 
 > 说明：`.gitignore` 的 `server` 规则本意是忽略根目录编译出的 `server` 二进制，但在新建仓库时会把 `cmd/server`、`internal/server`、`pkg/server` 一并忽略，这是本次构建失败的原因。现已锚定为 `/server`、`/main`、`/bin/`、`/release/`。
+
+### 常见问题：`panic: sonyflake not created`
+
+Vercel/Serverless 容器通常没有私有网卡，sonyflake 默认的 MachineID 获取失败，导致 `NewSid()` panic。现已修复：`pkg/sid` 会优先读取 `SONYFLAKE_MACHINE_ID`（0–65535），未设置时生成随机 16 位 MachineID。若仍出现该错误，请确认部署的是包含该修复的最新 `main` 分支。
 
 ### 常见问题：`error obtaining VCS status: exit status 128`
 
