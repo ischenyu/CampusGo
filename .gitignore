@@ -19,3 +19,4 @@ web/dist
 /bin/
 /main
 /server
+*.db

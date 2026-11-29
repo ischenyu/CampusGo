@@ -94,6 +94,10 @@ export default ({ mode }: ConfigEnv): UserConfig => {
       port: 6678,
       proxy: {
         ...proxyObj,
+        '/v1': {
+          target: 'env.VITE_APP_BASE_URL',
+          changeOrigin: true,
+        },
         // [env.VITE_APP_BASE_API]: {
         //   target: env.VITE_APP_BASE_URL,
         // //   如果你是https接口，需要配置这个参数

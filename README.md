@@ -18,7 +18,7 @@ CampusGo 是一个基于 [go-nunu](https://github.com/go-nunu/nunu) 开发的开
 git clone https://github.com/ischenyu/CampusGo.git
 
 # 2. 启动项目
-cd nunu-layout-admin
+cd CampusGo
 go run cmd/server/main.go
 
 # 3. 访问项目
@@ -94,7 +94,7 @@ go run cmd/server/main.go
 ### 克隆项目
 ```bash
 git clone https://github.com/ischenyu/CampusGo.git
-cd nunu-layout-admin
+cd CampusGo
 ```
 
 ### 后端启动

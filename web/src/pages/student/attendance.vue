@@ -809,6 +809,7 @@ onBeforeUnmount(() => {
 .counter-input {
   width: 128px;
   text-align: center;
+  background: transparent;
 }
 /* 输入框外层容器显式使用深色半透明背景：避免浅色主题下白底白字导致数字看不见 */
 .counter-input :deep(.ant-input-number) {
